@@ -224,6 +224,9 @@ for f in glob.glob(os.path.expanduser("~/.local/share/NINA/Plugins/*/Touch-N-Sta
 for m in glob.glob(os.path.expanduser("~/.local/share/NINA/Plugins/*/Touch-N-Stars/app/*manifest*")):
     mt = open(m).read().replace("\"standalone\"", "\"fullscreen\"")
     open(m, "w").write(mt)
+for m in glob.glob(os.path.expanduser("~/.local/share/NINA/Plugins/*/Touch-N-Stars/app/*manifest*")):
+    mt = open(m).read().replace("\"standalone\"", "\"fullscreen\"")
+    open(m, "w").write(mt)
 '
 
 mkdir -p "$HOME/astro-images"
