@@ -1,37 +1,46 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -e
 
 PKG_DIR="/tmp/pins-t630-release"
 OUT_FILE="$HOME/pins-t630-astro-release-$(date +%Y%m%d).tar.gz"
 
 rm -rf "$PKG_DIR"
-mkdir -p "$PKG_DIR/bins" "$PKG_DIR/configs" "$PKG_DIR/systemd" "$PKG_DIR/udev"
+mkdir -p "$PKG_DIR/bins" "$PKG_DIR/configs" "$PKG_DIR/systemd" "$PKG_DIR/udev" "$PKG_DIR/test-fits"
 
-# 1. Fertig kompilierte PINS- & Plugin-Verzeichnisse sichern (ohne riesige Log-/Image-Caches)
+# 1. Fertig kompilierte Binaries, gepatchte Touch-'N'-Stars-Assets & ASTAP sichern
 cp -a "$HOME/pins" "$PKG_DIR/bins/pins"
 cp -a "$HOME/.local/share/NINA" "$PKG_DIR/bins/NINA-data"
 rm -rf "$PKG_DIR/bins/NINA-data/Logs/"* "$PKG_DIR/bins/NINA-data/TnsCache/"* 2>/dev/null || true
 cp -f /usr/bin/indi_simulator_ccd "$PKG_DIR/bins/"
+cp -f /usr/local/bin/indi-web-panel.py "$PKG_DIR/bins/"
+[ -d /opt/astap ] && cp -a /opt/astap "$PKG_DIR/bins/astap"
+cp -f "$HOME/test-fits/"*.fits "$PKG_DIR/test-fits/" 2>/dev/null || true
 
-# 2. System-Konfigurationen & Services einsammeln
-cp -f /etc/systemd/system/phd2.service /etc/systemd/system/x11vnc-phd2.service "$PKG_DIR/systemd/"
-[ -f /etc/systemd/system/pins.service ] && cp -f /etc/systemd/system/pins.service "$PKG_DIR/systemd/"
-cp -f /etc/udev/rules.d/99-astro-hardware.rules "$PKG_DIR/udev/"
-cp -f "$HOME/.PHDGuidingV2" "$PKG_DIR/configs/PHDGuidingV2.conf"
+# 2. System-Konfigurationen & Systemd-Services einsammeln
+for svc in phd2.service term-vnc.service pins.service indi-panel.service; do
+  [ -f "/etc/systemd/system/$svc" ] && cp -f "/etc/systemd/system/$svc" "$PKG_DIR/systemd/"
+done
+[ -f /etc/udev/rules.d/99-astro-hardware.rules ] && cp -f /etc/udev/rules.d/99-astro-hardware.rules "$PKG_DIR/udev/"
+[ -f "$HOME/.PHDGuidingV2" ] && cp -f "$HOME/.PHDGuidingV2" "$PKG_DIR/configs/PHDGuidingV2.conf"
 cp -f "$HOME/.indi/"*.xml "$PKG_DIR/configs/" 2>/dev/null || true
 
-# 3. 1-Klick-Installer fuer das Zielsystem erzeugen
-cat << 'INST' > "$PKG_DIR/install-offline.sh"
-#!/bin/bash
+# 3. 1-Klick-Binär-Installer (ohne Kompilieren) erzeugen
+cat << 'INST' > "$PKG_DIR/install-release.sh"
+#!/usr/bin/env bash
 set -e
-DIR="$(cd "$(dirname "${BASH_SOURCE}")" && pwd)"
-HOTSPOT_SSID="pins-T630"
-HOTSPOT_PASS="astro1234"
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-sudo apt update
-sudo apt install -y dotnet-runtime-8.0 aspnetcore-runtime-8.0 indi-bin indi-svbony indi-asi \
-  indi-lx200-onstep indi-myfocuserpro2 phd2 xvfb x11vnc matchbox-window-manager netcat-openbsd \
-  libcfitsio10t64 libnova-0.16-0t64 libusb-1.0-0 libtesseract5 libleptonica6
+echo "=== 1. Laufzeit-Pakete installieren (ohne Compiler) ==="
+sudo apt-get update
+sudo apt-get install -y software-properties-common curl ca-certificates
+sudo add-apt-repository -y ppa:dotnet/backports
+sudo add-apt-repository -y ppa:mutlaqja/ppa
+sudo apt-get update
+sudo apt-get install -y dotnet-runtime-10.0 aspnetcore-runtime-10.0 \
+  indi-bin indi-svbony indi-asi indi-lx200-onstep indi-myfocuserpro2 \
+  phd2 xvfb x11vnc xterm matchbox-window-manager netcat-openbsd \
+  libcfitsio10t64 libnova-0.16-0t64 libusb-1.0-0 libtesseract5 libleptonica6 \
+  samba network-manager dnsmasq-base
 
 sudo usermod -aG dialout "$USER"
 grep -q "usbcore.autosuspend=-1" /etc/default/grub || {
@@ -39,14 +48,25 @@ grep -q "usbcore.autosuspend=-1" /etc/default/grub || {
   sudo update-grub
 }
 
+echo "=== 2. Vorkompilierte Binaries & ASTAP einspielen ==="
 rm -rf "$HOME/pins" "$HOME/.local/share/NINA"
-mkdir -p "$HOME/.local/share" "$HOME/.indi"
+mkdir -p "$HOME/.local/share" "$HOME/.indi" "$HOME/astro-images" "$HOME/test-fits" "$HOME/.config"
 cp -a "$DIR/bins/pins" "$HOME/pins"
 cp -a "$DIR/bins/NINA-data" "$HOME/.local/share/NINA"
-sudo cp -f "$DIR/bins/indi_simulator_ccd" /usr/bin/indi_simulator_ccd
+cp -f "$DIR/test-fits/"*.fits "$HOME/test-fits/" 2>/dev/null || true
+
+sudo dpkg-divert --local --rename --add /usr/bin/indi_simulator_ccd 2>/dev/null || true
+sudo install -m 755 "$DIR/bins/indi_simulator_ccd" /usr/bin/indi_simulator_ccd
+sudo install -m 755 "$DIR/bins/indi-web-panel.py" /usr/local/bin/indi-web-panel.py
+
+if [ -d "$DIR/bins/astap" ]; then
+  sudo rm -rf /opt/astap && sudo cp -a "$DIR/bins/astap" /opt/astap
+  sudo ln -sf /opt/astap/astap_cli /usr/local/bin/astap_cli
+fi
 
 [ ! -f /usr/bin/indiserver.bin ] && sudo mv -f /usr/bin/indiserver /usr/bin/indiserver.bin
-printf '#!/bin/bash\nexport LD_PRELOAD=/home/hase/pins/libXISF.so.0.2.13\nexec /usr/bin/indiserver.bin "$@"\n' | sudo tee /usr/bin/indiserver > /dev/null
+XISF_SO=$(find "$HOME/pins" -name "libXISF.so.*" | head -n 1)
+printf '#!/usr/bin/env bash\nexport LD_PRELOAD=%s\nexec /usr/bin/indiserver.bin "$@"\n' "$XISF_SO" | sudo tee /usr/bin/indiserver > /dev/null
 sudo chmod +x /usr/bin/indiserver
 
 sudo tee /usr/share/indi/indi_myfocuserpro2.xml > /dev/null << 'XML'
@@ -54,39 +74,75 @@ sudo tee /usr/share/indi/indi_myfocuserpro2.xml > /dev/null << 'XML'
 <driversList><devGroup group="Focusers"><device label="MyFocuserPro2" mdpd="true"><driver name="MyFocuserPro2">indi_myfocuserpro2_focus</driver><version>1.0</version></device></devGroup></driversList>
 XML
 
-sudo cp -f "$DIR/udev/99-astro-hardware.rules" /etc/udev/rules.d/
+echo "=== 3. Configs, Systemd-Dienste & Update-Schutz einrichten ==="
+[ -f "$DIR/udev/99-astro-hardware.rules" ] && sudo cp -f "$DIR/udev/99-astro-hardware.rules" /etc/udev/rules.d/
 sudo udevadm control --reload-rules && sudo udevadm trigger --subsystem-match=tty
 
-cp -f "$DIR/configs/PHDGuidingV2.conf" "$HOME/.PHDGuidingV2"
+[ -f "$DIR/configs/PHDGuidingV2.conf" ] && cp -f "$DIR/configs/PHDGuidingV2.conf" "$HOME/.PHDGuidingV2"
 cp -f "$DIR/configs/"*.xml "$HOME/.indi/" 2>/dev/null || true
+sed -i "s|/home/[^/\"<]*|$HOME|g" "$HOME/.indi/"*.xml 2>/dev/null || true
+for prof in "$HOME/.local/share/NINA/Profiles"/*.profile; do
+  [ -f "$prof" ] && sed -i "s|<ImageFilePath>.*</ImageFilePath>|<ImageFilePath>$HOME/astro-images</ImageFilePath>|g" "$prof"
+done
+printf 'XDG_PICTURES_DIR="%s/astro-images"\n' "$HOME" > "$HOME/.config/user-dirs.dirs"
 
-sudo cp -f "$DIR/systemd/"*.service /etc/systemd/system/
-echo "hase ALL=(ALL) NOPASSWD: /sbin/shutdown, /sbin/reboot, /sbin/poweroff, /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot" | sudo tee /etc/sudoers.d/pins-power > /dev/null
+for svc in "$DIR/systemd/"*.service; do
+  [ -f "$svc" ] && sudo sed "s|^User=.*|User=$USER|" "$svc" | sudo tee "/etc/systemd/system/$(basename "$svc")" > /dev/null
+done
+
+echo "$USER ALL=(ALL) NOPASSWD: /sbin/shutdown, /sbin/reboot, /sbin/poweroff, /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot" | sudo tee /etc/sudoers.d/pins-power > /dev/null
 sudo chmod 0440 /etc/sudoers.d/pins-power
-sudo systemctl daemon-reload
-sudo systemctl enable phd2.service x11vnc-phd2.service pins.service
-sudo apt-mark hold pins indi-bin
 
-WIFI_DEV=$(nmcli -t -f DEVICE,TYPE device | awk -F: '$2=="wifi" {print $1; exit}')
-if [ -n "$WIFI_DEV" ]; then
-  for conn in $(nmcli -t -f NAME,TYPE connection show | awk -F: '$2=="802-11-wireless" && $1!="Hotspot" {print $1}'); do
-    sudo nmcli connection delete "$conn" || true
-  done
-  if ! nmcli connection show Hotspot >/dev/null 2>&1; then
-    sudo nmcli dev wifi hotspot ifname "$WIFI_DEV" con-name Hotspot ssid "$HOTSPOT_SSID" password "$HOTSPOT_PASS"
-  fi
-  sudo nmcli connection modify Hotspot 802-11-wireless.ssid "$HOTSPOT_SSID"
-  sudo nmcli connection modify Hotspot 802-11-wireless.band bg
-  sudo nmcli connection modify Hotspot 802-11-wireless.channel 6
-  sudo nmcli connection modify Hotspot connection.autoconnect yes
-  sudo nmcli connection modify Hotspot connection.autoconnect-priority 100
-  sudo nmcli connection modify Hotspot 802-11-wireless.powersave 2
+sudo systemctl disable --now apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service 2>/dev/null || true
+sudo mkdir -p /etc/needrestart/conf.d
+printf '$nrconf{restart} = "l";\n' | sudo tee /etc/needrestart/conf.d/99-no-auto-restart.conf > /dev/null
+
+sudo systemctl daemon-reload
+sudo systemctl enable phd2.service term-vnc.service pins.service indi-panel.service
+sudo apt-mark hold indi-bin
+
+echo "=== 4. Samba ([astro]) & Netzwerk (Ethernet DHCP + Hotspot pins-T630) ==="
+grep -q '^\[astro\]' /etc/samba/smb.conf || sudo tee -a /etc/samba/smb.conf > /dev/null << SMB
+[astro]
+   path = $HOME/astro-images
+   browseable = yes
+   read only = no
+   force user = $USER
+SMB
+sudo systemctl enable --now smbd
+echo "Bitte Samba-Passwort fuer $USER vergeben:"
+sudo smbpasswd -a "$USER" </dev/tty || true
+
+sudo rm -f /etc/NetworkManager/conf.d/10-globally-managed-devices.conf
+printf '[keyfile]\nunmanaged-devices=none\n' | sudo tee /etc/NetworkManager/conf.d/99-manage-all.conf > /dev/null
+sudo systemctl enable --now NetworkManager
+sudo systemctl restart NetworkManager
+sleep 2
+
+ETH_IF=$(nmcli -t -f DEVICE,TYPE device | awk -F: '$2=="ethernet"{print $1; exit}')
+if [ -n "$ETH_IF" ]; then
+  while sudo nmcli con delete wired-dhcp 2>/dev/null; do :; done
+  sudo nmcli device set "$ETH_IF" managed yes
+  sudo nmcli con add type ethernet ifname "$ETH_IF" con-name wired-dhcp autoconnect yes
+  sudo nmcli con up wired-dhcp || true
 fi
 
-echo "Installation abgeschlossen! Bitte jetzt 'sudo reboot' ausfuehren."
+WIFI_IF=$(nmcli -t -f DEVICE,TYPE device | awk -F: '$2=="wifi"{print $1; exit}')
+if [ -n "$WIFI_IF" ]; then
+  while sudo nmcli con delete pins-hotspot 2>/dev/null; do :; done
+  sudo nmcli device set "$WIFI_IF" managed yes
+  sudo nmcli con add type wifi ifname "$WIFI_IF" con-name pins-hotspot autoconnect yes ssid "pins-T630"
+  sudo nmcli con modify pins-hotspot \
+    802-11-wireless.mode ap 802-11-wireless.band bg 802-11-wireless.channel 6 802-11-wireless.powersave 2 \
+    wifi-sec.key-mgmt wpa-psk wifi-sec.psk "astro1234" \
+    ipv4.method shared ipv4.addresses 10.42.0.1/24 connection.autoconnect yes
+  sudo nmcli con up pins-hotspot || true
+fi
+
+echo "=== Offline-/Binär-Installation abgeschlossen! Bitte einmal 'sudo reboot' ausfuehren. ==="
 INST
-chmod +x "$PKG_DIR/install-offline.sh"
+chmod +x "$PKG_DIR/install-release.sh"
 
 tar -czf "$OUT_FILE" -C /tmp pins-t630-release
 rm -rf "$PKG_DIR"
-echo "Fertiges Installationspaket erstellt: $OUT_FILE"
+ls -lh "$OUT_FILE"
