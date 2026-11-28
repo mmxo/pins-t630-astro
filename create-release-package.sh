@@ -13,7 +13,7 @@ cp -a "$HOME/.local/share/NINA" "$PKG_DIR/bins/NINA-data"
 rm -rf "$PKG_DIR/bins/NINA-data/Logs/"* "$PKG_DIR/bins/NINA-data/TnsCache/"* 2>/dev/null || true
 cp -f /usr/bin/indi_simulator_ccd "$PKG_DIR/bins/"
 cp -f /usr/local/bin/indi-web-panel.py "$PKG_DIR/bins/"
-[ -d /opt/astap ] && cp -a /opt/astap "$PKG_DIR/bins/astap"
+[ -d /opt/astap ] && sudo cp -a /opt/astap "$PKG_DIR/bins/astap" && sudo chown -R "$USER:$USER" "$PKG_DIR/bins/astap"
 cp -f "$HOME/test-fits/"*.fits "$PKG_DIR/test-fits/" 2>/dev/null || true
 
 # 2. System-Konfigurationen & Systemd-Services einsammeln
