@@ -16,9 +16,14 @@ cp -f /usr/bin/indi_simulator_ccd "$PKG_DIR/bins/"
 cp -f /usr/local/bin/indi-web-panel.py "$PKG_DIR/bins/"
 PHD2_BIN=$(command -v phd2)
 cp -f "$PHD2_BIN" "$PKG_DIR/bins/phd2"
+[ -f /usr/bin/phd2.bin ] && cp -f /usr/bin/phd2.bin "$PKG_DIR/bins/phd2.bin"
 [ -d /usr/local/share/phd2 ] && cp -a /usr/local/share/phd2 "$PKG_DIR/bins/phd2-share"
 mkdir -p "$PKG_DIR/bins/usr-local-lib"
 cp -a /usr/local/lib/*.so* "$PKG_DIR/bins/usr-local-lib/" 2>/dev/null || true
+cp -a /usr/lib/x86_64-linux-gnu/libindi*.so.2* "$PKG_DIR/bins/usr-local-lib/" 2>/dev/null || true
+for b in /usr/bin/phd2.bin /usr/bin/phd2 /usr/bin/indi_simulator_ccd; do
+  [ -f "$b" ] && ldd "$b" 2>/dev/null | awk "/=> \// {print \$3}" | grep -E "^(/usr/local/|/opt/|/home/)" | xargs -r -I{} cp -a {} "$PKG_DIR/bins/usr-local-lib/" 2>/dev/null || true
+done
 if [ -d /opt/astap ]; then
   sudo cp -a /opt/astap "$PKG_DIR/bins/astap"
   sudo chown -R "$USER:$USER" "$PKG_DIR/bins/astap"
@@ -62,6 +67,7 @@ sudo rm -rf /usr/share/dotnet && sudo cp -a "$DIR/bins/dotnet" /usr/share/dotnet
 sudo ln -sf /usr/share/dotnet/dotnet /usr/bin/dotnet
 
 sudo install -m 755 "$DIR/bins/phd2" /usr/bin/phd2
+[ -f "$DIR/bins/phd2.bin" ] && sudo install -m 755 "$DIR/bins/phd2.bin" /usr/bin/phd2.bin
 sudo ln -sf /usr/bin/phd2 /usr/local/bin/phd2
 [ -d "$DIR/bins/phd2-share" ] && sudo rm -rf /usr/local/share/phd2 && sudo cp -a "$DIR/bins/phd2-share" /usr/local/share/phd2
 
