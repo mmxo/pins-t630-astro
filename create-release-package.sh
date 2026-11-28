@@ -7,40 +7,43 @@ OUT_FILE="$HOME/pins-t630-astro-release-$(date +%Y%m%d).tar.gz"
 rm -rf "$PKG_DIR"
 mkdir -p "$PKG_DIR/bins" "$PKG_DIR/configs" "$PKG_DIR/systemd" "$PKG_DIR/udev" "$PKG_DIR/test-fits"
 
-# 1. Fertig kompilierte Binaries, gepatchte Touch-'N'-Stars-Assets & ASTAP sichern
+# 1. Kompilierte Binaries, .NET 10 Runtime, PHD2, OpenCV (/usr/local/lib) & ASTAP sichern
 cp -a "$HOME/pins" "$PKG_DIR/bins/pins"
 cp -a "$HOME/.local/share/NINA" "$PKG_DIR/bins/NINA-data"
 rm -rf "$PKG_DIR/bins/NINA-data/Logs/"* "$PKG_DIR/bins/NINA-data/TnsCache/"* 2>/dev/null || true
+cp -a /usr/share/dotnet "$PKG_DIR/bins/dotnet"
 cp -f /usr/bin/indi_simulator_ccd "$PKG_DIR/bins/"
 cp -f /usr/local/bin/indi-web-panel.py "$PKG_DIR/bins/"
-[ -d /opt/astap ] && sudo cp -a /opt/astap "$PKG_DIR/bins/astap" && sudo chown -R "$USER:$USER" "$PKG_DIR/bins/astap"
+PHD2_BIN=$(command -v phd2)
+cp -f "$PHD2_BIN" "$PKG_DIR/bins/phd2"
+[ -d /usr/local/share/phd2 ] && cp -a /usr/local/share/phd2 "$PKG_DIR/bins/phd2-share"
+mkdir -p "$PKG_DIR/bins/usr-local-lib"
+cp -a /usr/local/lib/*.so* "$PKG_DIR/bins/usr-local-lib/" 2>/dev/null || true
+if [ -d /opt/astap ]; then
+  sudo cp -a /opt/astap "$PKG_DIR/bins/astap"
+  sudo chown -R "$USER:$USER" "$PKG_DIR/bins/astap"
+fi
 cp -f "$HOME/test-fits/"*.fits "$PKG_DIR/test-fits/" 2>/dev/null || true
 
 # 2. System-Konfigurationen & Systemd-Services einsammeln
-for svc in phd2.service term-vnc.service pins.service indi-panel.service; do
+for svc in phd2.service x11vnc-phd2.service term-vnc.service pins.service indi-panel.service; do
   [ -f "/etc/systemd/system/$svc" ] && cp -f "/etc/systemd/system/$svc" "$PKG_DIR/systemd/"
 done
 [ -f /etc/udev/rules.d/99-astro-hardware.rules ] && cp -f /etc/udev/rules.d/99-astro-hardware.rules "$PKG_DIR/udev/"
 [ -f "$HOME/.PHDGuidingV2" ] && cp -f "$HOME/.PHDGuidingV2" "$PKG_DIR/configs/PHDGuidingV2.conf"
 cp -f "$HOME/.indi/"*.xml "$PKG_DIR/configs/" 2>/dev/null || true
 
-# 3. 1-Klick-Binär-Installer (ohne Kompilieren) erzeugen
+# 3. 1-Klick-Binär-Installer (nur Standard-Ubuntu-Pakete, null PPAs, null Kompilieren)
 cat << 'INST' > "$PKG_DIR/install-release.sh"
 #!/usr/bin/env bash
 set -e
-DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DIR="$(cd "$(dirname "${BASH_SOURCE}")" && pwd)"
 
-echo "=== 1. Laufzeit-Pakete installieren (ohne Compiler) ==="
+echo "=== 1. Standard-Laufzeitpakete installieren (Ubuntu 24.04) ==="
 sudo apt-get update
-sudo apt-get install -y software-properties-common curl ca-certificates
-sudo add-apt-repository -y ppa:dotnet/backports
-sudo add-apt-repository -y ppa:mutlaqja/ppa
-sudo apt-get update
-sudo apt-get install -y dotnet-runtime-10.0 aspnetcore-runtime-10.0 \
-  indi-bin indi-svbony indi-asi indi-lx200-onstep indi-myfocuserpro2 \
-  phd2 xvfb x11vnc xterm matchbox-window-manager netcat-openbsd \
-  libcfitsio10t64 libnova-0.16-0t64 libusb-1.0-0 libtesseract5 libleptonica6 \
-  samba network-manager dnsmasq-base
+sudo apt-get install -y indi-bin samba xvfb x11vnc xterm matchbox-window-manager netcat-openbsd \
+  libcfitsio-dev libnova-dev libusb-1.0-0-dev libopencv-dev libtesseract-dev libleptonica-dev \
+  network-manager dnsmasq-base
 
 sudo usermod -aG dialout "$USER"
 grep -q "usbcore.autosuspend=-1" /etc/default/grub || {
@@ -48,12 +51,22 @@ grep -q "usbcore.autosuspend=-1" /etc/default/grub || {
   sudo update-grub
 }
 
-echo "=== 2. Vorkompilierte Binaries & ASTAP einspielen ==="
+echo "=== 2. Vorkompilierte Binaries, .NET 10, PHD2 & ASTAP einspielen ==="
 rm -rf "$HOME/pins" "$HOME/.local/share/NINA"
 mkdir -p "$HOME/.local/share" "$HOME/.indi" "$HOME/astro-images" "$HOME/test-fits" "$HOME/.config"
 cp -a "$DIR/bins/pins" "$HOME/pins"
 cp -a "$DIR/bins/NINA-data" "$HOME/.local/share/NINA"
 cp -f "$DIR/test-fits/"*.fits "$HOME/test-fits/" 2>/dev/null || true
+
+sudo rm -rf /usr/share/dotnet && sudo cp -a "$DIR/bins/dotnet" /usr/share/dotnet
+sudo ln -sf /usr/share/dotnet/dotnet /usr/bin/dotnet
+
+sudo install -m 755 "$DIR/bins/phd2" /usr/bin/phd2
+sudo ln -sf /usr/bin/phd2 /usr/local/bin/phd2
+[ -d "$DIR/bins/phd2-share" ] && sudo rm -rf /usr/local/share/phd2 && sudo cp -a "$DIR/bins/phd2-share" /usr/local/share/phd2
+
+sudo cp -a "$DIR/bins/usr-local-lib/"*.so* /usr/local/lib/ 2>/dev/null || true
+sudo ldconfig
 
 sudo dpkg-divert --local --rename --add /usr/bin/indi_simulator_ccd 2>/dev/null || true
 sudo install -m 755 "$DIR/bins/indi_simulator_ccd" /usr/bin/indi_simulator_ccd
@@ -98,7 +111,7 @@ sudo mkdir -p /etc/needrestart/conf.d
 printf '$nrconf{restart} = "l";\n' | sudo tee /etc/needrestart/conf.d/99-no-auto-restart.conf > /dev/null
 
 sudo systemctl daemon-reload
-sudo systemctl enable phd2.service term-vnc.service pins.service indi-panel.service
+sudo systemctl enable --now phd2.service x11vnc-phd2.service term-vnc.service pins.service indi-panel.service
 sudo apt-mark hold indi-bin
 
 echo "=== 4. Samba ([astro]) & Netzwerk (Ethernet DHCP + Hotspot pins-T630) ==="
