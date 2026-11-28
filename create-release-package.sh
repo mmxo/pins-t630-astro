@@ -22,11 +22,15 @@ mkdir -p "$PKG_DIR/bins/usr-local-lib"
 cp -a /usr/local/lib/*.so* "$PKG_DIR/bins/usr-local-lib/" 2>/dev/null || true
 cp -a /usr/lib/x86_64-linux-gnu/libindi*.so.2* "$PKG_DIR/bins/usr-local-lib/" 2>/dev/null || true
 for b in /usr/bin/phd2.bin /usr/bin/phd2 /usr/bin/indi_simulator_ccd; do
-  [ -f "$b" ] && ldd "$b" 2>/dev/null | awk "/=> \// {print \$3}" | grep -E "^(/usr/local/|/opt/|/home/)" | xargs -r -I{} cp -a {} "$PKG_DIR/bins/usr-local-lib/" 2>/dev/null || true
+  [ -f "$b" ] && ldd "$b" 2>/dev/null | awk "/=> \// {print \$3}" | grep -E "^(/usr/local/|/opt/|/home/)|lib(ASI|toup|ogma|SVB|PlayerOne|indi)" | xargs -r -I{} cp -aL {} "$PKG_DIR/bins/usr-local-lib/" 2>/dev/null || true
 done
 if [ -d /opt/astap ]; then
   sudo cp -a /opt/astap "$PKG_DIR/bins/astap"
   sudo chown -R "$USER:$USER" "$PKG_DIR/bins/astap"
+fi
+if [ -d /usr/share/astap ]; then
+  sudo cp -a /usr/share/astap "$PKG_DIR/bins/astap-share"
+  sudo chown -R "$USER:$USER" "$PKG_DIR/bins/astap-share"
 fi
 cp -f "$HOME/test-fits/"*.fits "$PKG_DIR/test-fits/" 2>/dev/null || true
 
@@ -47,7 +51,7 @@ DIR="$(cd "$(dirname "${BASH_SOURCE}")" && pwd)"
 echo "=== 1. Standard-Laufzeitpakete installieren (Ubuntu 24.04) ==="
 sudo apt-get update
 sudo apt-get install -y indi-bin samba xvfb x11vnc xterm matchbox-window-manager netcat-openbsd \
-  libcfitsio-dev libnova-dev libusb-1.0-0-dev libopencv-dev libtesseract-dev libleptonica-dev \
+  libcfitsio-dev libnova-dev libusb-1.0-0-dev libopencv-dev libwxgtk3.2-dev libwxgtk3.2-dev libtesseract-dev libleptonica-dev \
   network-manager dnsmasq-base
 
 sudo usermod -aG dialout "$USER"
@@ -72,6 +76,7 @@ sudo ln -sf /usr/bin/phd2 /usr/local/bin/phd2
 [ -d "$DIR/bins/phd2-share" ] && sudo rm -rf /usr/local/share/phd2 && sudo cp -a "$DIR/bins/phd2-share" /usr/local/share/phd2
 
 sudo cp -a "$DIR/bins/usr-local-lib/"*.so* /usr/local/lib/ 2>/dev/null || true
+sudo cp -an "$HOME/pins/External/linux-x64/"*.so* /usr/local/lib/ 2>/dev/null || true
 sudo ldconfig
 
 sudo dpkg-divert --local --rename --add /usr/bin/indi_simulator_ccd 2>/dev/null || true
@@ -82,6 +87,7 @@ if [ -d "$DIR/bins/astap" ]; then
   sudo rm -rf /opt/astap && sudo cp -a "$DIR/bins/astap" /opt/astap
   sudo ln -sf /opt/astap/astap_cli /usr/local/bin/astap_cli
 fi
+[ -d "$DIR/bins/astap-share" ] && sudo rm -rf /usr/share/astap && sudo cp -a "$DIR/bins/astap-share" /usr/share/astap
 
 [ ! -f /usr/bin/indiserver.bin ] && sudo mv -f /usr/bin/indiserver /usr/bin/indiserver.bin
 XISF_SO=$(find "$HOME/pins" -name "libXISF.so.*" | head -n 1)
