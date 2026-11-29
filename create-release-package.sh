@@ -48,6 +48,12 @@ cat << 'INST' > "$PKG_DIR/install-release.sh"
 set -e
 DIR="$(cd "$(dirname "${BASH_SOURCE}")" && pwd)"
 
+echo "=== 0. snapd restlos entfernen & per APT-Pinning sperren ==="
+sudo systemctl stop snapd.service snapd.socket snapd.seeded.service 2>/dev/null || true
+sudo apt-get purge -y snapd 2>/dev/null || true
+sudo rm -rf /snap /var/snap /var/lib/snapd /var/cache/snapd /usr/lib/snapd "$HOME/snap"
+printf 'Package: snapd\nPin: release a=*\nPin-Priority: -10\n' | sudo tee /etc/apt/preferences.d/nosnap.pref > /dev/null
+
 echo "=== 1. Standard-Laufzeitpakete installieren (Ubuntu 24.04) ==="
 sudo apt-get update
 sudo apt-get install -y indi-bin samba xvfb x11vnc xterm matchbox-window-manager netcat-openbsd \
