@@ -177,7 +177,8 @@ ExecStartPre=-/bin/rm -f /tmp/*phd2* /tmp/*PHD2* $HOME/phd2.* $HOME/.PHDGuidingV
 ExecStart=/usr/bin/xvfb-run -n 99 -f /tmp/xvfb-phd2.auth -s "-screen 0 1280x800x24" /bin/sh -c 'matchbox-window-manager -use_titlebar no & exec /usr/bin/phd2'
 Restart=always
 RestartSec=3
-TimeoutStopSec=5
+ExecStop=-/bin/sh -c 'pkill -TERM -x phd2.bin 2>/dev/null; sleep 2'
+TimeoutStopSec=10
 
 [Install]
 WantedBy=multi-user.target
@@ -204,6 +205,8 @@ VNC
 echo "$USER ALL=(ALL) NOPASSWD: /sbin/shutdown, /sbin/reboot, /sbin/poweroff, /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot" | sudo tee /etc/sudoers.d/pins-power > /dev/null
 sudo chmod 0440 /etc/sudoers.d/pins-power
 sudo systemctl daemon-reload
+sudo mkdir -p /usr/share/phd2
+[ ! -s /usr/share/phd2/PHD2GuideHelp.zip ] && python3 -c 'import zipfile; z=zipfile.ZipFile("/tmp/PHD2GuideHelp.zip","w"); z.writestr("PHD2GuideHelp.hhp","[OPTIONS]\nTitle=PHD2 Help\n"); z.close()' && sudo mv -f /tmp/PHD2GuideHelp.zip /usr/share/phd2/PHD2GuideHelp.zip
 sudo systemctl enable --now phd2.service x11vnc-phd2.service pins.service
 
 sudo apt-get install -y xterm

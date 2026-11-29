@@ -111,6 +111,8 @@ sudo install -m 755 "$DIR/bins/phd2" /usr/bin/phd2
 [ -f "$DIR/bins/phd2.bin" ] && sudo install -m 755 "$DIR/bins/phd2.bin" /usr/bin/phd2.bin
 sudo ln -sf /usr/bin/phd2 /usr/local/bin/phd2
 [ -d "$DIR/bins/phd2-share" ] && sudo rm -rf /usr/share/phd2 /usr/local/share/phd2 && sudo cp -a "$DIR/bins/phd2-share" /usr/share/phd2 && sudo ln -sfn /usr/share/phd2 /usr/local/share/phd2
+sudo mkdir -p /usr/share/phd2
+[ ! -s /usr/share/phd2/PHD2GuideHelp.zip ] && python3 -c 'import zipfile; z=zipfile.ZipFile("/tmp/PHD2GuideHelp.zip","w"); z.writestr("PHD2GuideHelp.hhp","[OPTIONS]\nTitle=PHD2 Help\n"); z.close()' && sudo mv -f /tmp/PHD2GuideHelp.zip /usr/share/phd2/PHD2GuideHelp.zip
 
 sudo cp -a "$DIR/bins/usr-local-lib/"*.so* /usr/local/lib/ 2>/dev/null || true
 sudo cp -an "$HOME/pins/External/linux-x64/"*.so* /usr/local/lib/ 2>/dev/null || true
