@@ -7,7 +7,7 @@ Type=simple
 User=hase
 Environment=HOME=/home/hase
 ExecStartPre=-/bin/rm -f /tmp/xvfb-term.auth
-ExecStart=/usr/bin/xvfb-run -n 98 -f /tmp/xvfb-term.auth -s "-screen 0 1280x720x24" /bin/sh -c 'matchbox-window-manager -use_titlebar no & exec /usr/bin/xterm -maximized -fa "DejaVu Sans Mono" -fs 12 -bg "#111111" -fg "#eeeeee" +sb'
+ExecStart=/usr/bin/xvfb-run -n 98 -f /tmp/xvfb-term.auth -s "-screen 0 1280x720x24" /bin/sh -c 'matchbox-window-manager -use_titlebar no & x11vnc -display :98 -auth /tmp/xvfb-term.auth -rfbport 5902 -passwd 1234 -noxdamage -shared -forever & exec /usr/bin/xterm -maximized -fa "DejaVu Sans Mono" -fs 12 -bg "#111111" -fg "#eeeeee" +sb'
 Restart=always
 RestartSec=3
 
