@@ -2,7 +2,7 @@
 set -e
 
 PKG_DIR="/tmp/pins-t630-release"
-OUT_FILE="$HOME/pins-t630-astro-release-$(date +%Y%m%d).tar.gz"
+if [ "$1" = "--fast" ]; then OUT_FILE="$HOME/pins-t630-astro-release-$(date +%Y%m%d).tar"; TAR_OPT="-cf"; else OUT_FILE="$HOME/pins-t630-astro-release-$(date +%Y%m%d).tar.gz"; TAR_OPT="-czf"; fi
 
 rm -rf "$PKG_DIR"
 mkdir -p "$PKG_DIR/bins" "$PKG_DIR/configs" "$PKG_DIR/systemd" "$PKG_DIR/udev" "$PKG_DIR/test-fits"
@@ -51,7 +51,7 @@ DIR="$(cd "$(dirname "${BASH_SOURCE}")" && pwd)"
 echo "=== 1. Standard-Laufzeitpakete installieren (Ubuntu 24.04) ==="
 sudo apt-get update
 sudo apt-get install -y indi-bin samba xvfb x11vnc xterm matchbox-window-manager netcat-openbsd \
-  libcfitsio-dev libnova-dev libusb-1.0-0-dev libopencv-dev libwxgtk3.2-dev libwxgtk3.2-dev libtesseract-dev libleptonica-dev \
+  libcfitsio-dev libnova-dev libusb-1.0-0-dev libopencv-dev libwxgtk3.2-dev libtesseract-dev libleptonica-dev \
   network-manager dnsmasq-base
 
 sudo usermod -aG dialout "$USER"
@@ -168,6 +168,6 @@ echo "=== Offline-/Binär-Installation abgeschlossen! Bitte einmal 'sudo reboot'
 INST
 chmod +x "$PKG_DIR/install-release.sh"
 
-tar -czf "$OUT_FILE" -C /tmp pins-t630-release
+tar $TAR_OPT "$OUT_FILE" -C /tmp pins-t630-release
 rm -rf "$PKG_DIR"
 ls -lh "$OUT_FILE"
