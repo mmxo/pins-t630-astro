@@ -2,8 +2,24 @@
 set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE}")" && pwd)"
-HOTSPOT_SSID="pins-T630"
-HOTSPOT_PASS="astro1234"
+read -rp "Hotspot-WLAN-Name [pins-T630]: " HOTSPOT_SSID </dev/tty || true
+HOTSPOT_SSID="${HOTSPOT_SSID:-pins-T630}"
+
+while true; do
+  read -rsp "Hotspot-Passwort (mind. 8 Zeichen) [astro1234]: " HOTSPOT_PASS </dev/tty || true
+  echo
+  HOTSPOT_PASS="${HOTSPOT_PASS:-astro1234}"
+  [ "${#HOTSPOT_PASS}" -ge 8 ] && break
+  echo "Fehler: WLAN-Passwort muss mindestens 8 Zeichen lang sein."
+done
+
+while true; do
+  read -rsp "VNC-Passwort (1-8 Zeichen): " VNC_PASS </dev/tty || true
+  echo
+  VNC_PASS="${VNC_PASS:-1234}"
+  [ "${#VNC_PASS}" -ge 1 ] && [ "${#VNC_PASS}" -le 8 ] && break
+  echo "Fehler: VNC-Passwort darf maximal 8 Zeichen lang sein."
+done
 
 echo "=== 1. snapd restlos entfernen & per APT-Pinning sperren ==="
 sudo systemctl stop snapd.service snapd.socket snapd.seeded.service 2>/dev/null || true
@@ -177,7 +193,7 @@ Requires=phd2.service
 Type=simple
 User=$USER
 ExecStartPre=/bin/sh -c 'for i in \$(seq 1 15); do [ -f /tmp/xvfb-phd2.auth ] && exit 0; sleep 1; done; exit 1'
-ExecStart=/usr/bin/x11vnc -display :99 -auth /tmp/xvfb-phd2.auth -rfbport 5901 -passwd 1234 -noxdamage -shared -forever
+ExecStart=/usr/bin/x11vnc -display :99 -auth /tmp/xvfb-phd2.auth -rfbport 5901 -passwd $VNC_PASS -noxdamage -shared -forever
 Restart=always
 RestartSec=3
 
@@ -191,7 +207,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now phd2.service x11vnc-phd2.service pins.service
 
 sudo apt-get install -y xterm
-sudo sed "s/^User=.*/User=$USER/" "$REPO_DIR/systemd/term-vnc.service" | sudo tee /etc/systemd/system/term-vnc.service > /dev/null
+sudo sed -e "s/^User=.*/User=$USER/" -e "s|-passwd [^ ]*|-passwd $VNC_PASS|g" "$REPO_DIR/systemd/term-vnc.service" | sudo tee /etc/systemd/system/term-vnc.service > /dev/null
 sudo systemctl daemon-reload
 sudo systemctl enable --now term-vnc.service
 

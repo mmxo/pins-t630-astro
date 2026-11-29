@@ -34,6 +34,25 @@ if [ -d /usr/share/astap ]; then
 fi
 cp -f "$HOME/test-fits/"*.fits "$PKG_DIR/test-fits/" 2>/dev/null || true
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE}")" && pwd)"
+
+read -rp "Hotspot-WLAN-Name [pins-T630]: " HOTSPOT_SSID </dev/tty || true
+HOTSPOT_SSID="${HOTSPOT_SSID:-pins-T630}"
+
+while true; do
+  read -rsp "Hotspot-Passwort (mind. 8 Zeichen) [astro1234]: " HOTSPOT_PASS </dev/tty || true
+  echo
+  HOTSPOT_PASS="${HOTSPOT_PASS:-astro1234}"
+  [ "${#HOTSPOT_PASS}" -ge 8 ] && break
+  echo "Fehler: WLAN-Passwort muss mindestens 8 Zeichen lang sein."
+done
+
+while true; do
+  read -rsp "VNC-Passwort (1-8 Zeichen): " VNC_PASS </dev/tty || true
+  echo
+  VNC_PASS="${VNC_PASS:-1234}"
+  [ "${#VNC_PASS}" -ge 1 ] && [ "${#VNC_PASS}" -le 8 ] && break
+  echo "Fehler: VNC-Passwort darf maximal 8 Zeichen lang sein."
+done
 mkdir -p "$PKG_DIR/scripts"
 for sc in restart-astro.sh prepare-test-fits.sh fix-network-hp630.sh; do
   [ -f "$SCRIPT_DIR/$sc" ] && cp -f "$SCRIPT_DIR/$sc" "$PKG_DIR/scripts/"
@@ -130,7 +149,7 @@ done
 printf 'XDG_PICTURES_DIR="%s/astro-images"\n' "$HOME" > "$HOME/.config/user-dirs.dirs"
 
 for svc in "$DIR/systemd/"*.service; do
-  [ -f "$svc" ] && sudo sed "s|^User=.*|User=$USER|" "$svc" | sudo tee "/etc/systemd/system/$(basename "$svc")" > /dev/null
+  [ -f "$svc" ] && sudo sed -e "s|^User=.*|User=$USER|" -e "s|-passwd [^ ]*|-passwd $VNC_PASS|g" "$svc" | sudo tee "/etc/systemd/system/$(basename "$svc")" > /dev/null
 done
 
 echo "$USER ALL=(ALL) NOPASSWD: /sbin/shutdown, /sbin/reboot, /sbin/poweroff, /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot" | sudo tee /etc/sudoers.d/pins-power > /dev/null
@@ -174,10 +193,10 @@ WIFI_IF=$(nmcli -t -f DEVICE,TYPE device | awk -F: '$2=="wifi"{print $1; exit}')
 if [ -n "$WIFI_IF" ]; then
   while sudo nmcli con delete pins-hotspot 2>/dev/null; do :; done
   sudo nmcli device set "$WIFI_IF" managed yes
-  sudo nmcli con add type wifi ifname "$WIFI_IF" con-name pins-hotspot autoconnect yes ssid "pins-T630"
+  sudo nmcli con add type wifi ifname "$WIFI_IF" con-name pins-hotspot autoconnect yes ssid "$HOTSPOT_SSID"
   sudo nmcli con modify pins-hotspot \
     802-11-wireless.mode ap 802-11-wireless.band bg 802-11-wireless.channel 6 802-11-wireless.powersave 2 \
-    wifi-sec.key-mgmt wpa-psk wifi-sec.psk "astro1234" \
+    wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$HOTSPOT_PASS" \
     ipv4.method shared ipv4.addresses 10.42.0.1/24 connection.autoconnect yes
   sudo nmcli con up pins-hotspot || true
 fi
