@@ -33,6 +33,11 @@ if [ -d /usr/share/astap ]; then
   sudo chown -R "$USER:$USER" "$PKG_DIR/bins/astap-share"
 fi
 cp -f "$HOME/test-fits/"*.fits "$PKG_DIR/test-fits/" 2>/dev/null || true
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE}")" && pwd)"
+mkdir -p "$PKG_DIR/scripts"
+for sc in restart-astro.sh prepare-test-fits.sh fix-network-hp630.sh; do
+  [ -f "$SCRIPT_DIR/$sc" ] && cp -f "$SCRIPT_DIR/$sc" "$PKG_DIR/scripts/"
+done
 
 # 2. System-Konfigurationen & Systemd-Services einsammeln
 for svc in phd2.service x11vnc-phd2.service term-vnc.service pins.service indi-panel.service; do
@@ -72,6 +77,13 @@ mkdir -p "$HOME/.local/share" "$HOME/.indi" "$HOME/astro-images" "$HOME/test-fit
 cp -a "$DIR/bins/pins" "$HOME/pins"
 cp -a "$DIR/bins/NINA-data" "$HOME/.local/share/NINA"
 cp -f "$DIR/test-fits/"*.fits "$HOME/test-fits/" 2>/dev/null || true
+mkdir -p "$HOME/pins-t630-astro"
+for sc in restart-astro.sh prepare-test-fits.sh fix-network-hp630.sh; do
+  if [ -f "$DIR/scripts/$sc" ]; then
+    install -m 755 "$DIR/scripts/$sc" "$HOME/$sc"
+    install -m 755 "$DIR/scripts/$sc" "$HOME/pins-t630-astro/$sc"
+  fi
+done
 
 sudo rm -rf /usr/share/dotnet && sudo cp -a "$DIR/bins/dotnet" /usr/share/dotnet
 sudo ln -sf /usr/share/dotnet/dotnet /usr/bin/dotnet
