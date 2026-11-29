@@ -1,12 +1,13 @@
 [Unit]
-Description=Headless Terminal Session via VNC (Port 5902)
+Description=Headless Terminal VNC (Port 5902)
 After=network.target
 
 [Service]
 Type=simple
 User=hase
-Environment=DISPLAY=:2
-ExecStart=/bin/bash -c 'Xvfb :2 -screen 0 1280x800x24 -ac & sleep 2; xterm -geometry 150x42+0+0 -fa "Monospace" -fs 13 -bg black -fg white & exec x11vnc -display :2 -rfbport 5902 -passwd 1234 -forever -shared -noxdamage'
+Environment=HOME=/home/hase
+ExecStartPre=-/bin/rm -f /tmp/xvfb-term.auth
+ExecStart=/usr/bin/xvfb-run -n 98 -f /tmp/xvfb-term.auth -s "-screen 0 1280x720x24" /bin/sh -c 'matchbox-window-manager -use_titlebar no & exec /usr/bin/xterm -maximized -fa "DejaVu Sans Mono" -fs 12 -bg "#111111" -fg "#eeeeee" +sb'
 Restart=always
 RestartSec=3
 
