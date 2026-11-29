@@ -193,7 +193,7 @@ Requires=phd2.service
 Type=simple
 User=$USER
 ExecStartPre=/bin/sh -c 'for i in \$(seq 1 15); do [ -f /tmp/xvfb-phd2.auth ] && exit 0; sleep 1; done; exit 1'
-ExecStart=/usr/bin/x11vnc -display :99 -auth /tmp/xvfb-phd2.auth -rfbport 5901 -passwd $VNC_PASS -noxdamage -shared -forever
+ExecStart=/usr/bin/x11vnc -display :99 -auth /tmp/xvfb-phd2.auth -rfbport 5901 -passwd ${VNC_PASS:-1234} -noxdamage -shared -forever
 Restart=always
 RestartSec=3
 
@@ -207,7 +207,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now phd2.service x11vnc-phd2.service pins.service
 
 sudo apt-get install -y xterm
-sudo sed -e "s/^User=.*/User=$USER/" -e "s|-passwd [^ ]*|-passwd $VNC_PASS|g" "$REPO_DIR/systemd/term-vnc.service" | sudo tee /etc/systemd/system/term-vnc.service > /dev/null
+sudo sed -e "s/^User=.*/User=$USER/" -e "s|-passwd [^ ]*|-passwd ${VNC_PASS:-1234}|g" "$REPO_DIR/systemd/term-vnc.service" | sudo tee /etc/systemd/system/term-vnc.service > /dev/null
 sudo systemctl daemon-reload
 sudo systemctl enable --now term-vnc.service
 

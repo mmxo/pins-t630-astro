@@ -149,7 +149,7 @@ done
 printf 'XDG_PICTURES_DIR="%s/astro-images"\n' "$HOME" > "$HOME/.config/user-dirs.dirs"
 
 for svc in "$DIR/systemd/"*.service; do
-  [ -f "$svc" ] && sudo sed -e "s|^User=.*|User=$USER|" -e "s|-passwd [^ ]*|-passwd $VNC_PASS|g" "$svc" | sudo tee "/etc/systemd/system/$(basename "$svc")" > /dev/null
+  [ -f "$svc" ] && sudo sed -e "s|^User=.*|User=$USER|" -e "s|-passwd [^ ]*|-passwd ${VNC_PASS:-1234}|g" "$svc" | sudo tee "/etc/systemd/system/$(basename "$svc")" > /dev/null
 done
 
 echo "$USER ALL=(ALL) NOPASSWD: /sbin/shutdown, /sbin/reboot, /sbin/poweroff, /usr/bin/systemctl poweroff, /usr/bin/systemctl reboot" | sudo tee /etc/sudoers.d/pins-power > /dev/null
@@ -193,10 +193,10 @@ WIFI_IF=$(nmcli -t -f DEVICE,TYPE device | awk -F: '$2=="wifi"{print $1; exit}')
 if [ -n "$WIFI_IF" ]; then
   while sudo nmcli con delete pins-hotspot 2>/dev/null; do :; done
   sudo nmcli device set "$WIFI_IF" managed yes
-  sudo nmcli con add type wifi ifname "$WIFI_IF" con-name pins-hotspot autoconnect yes ssid "$HOTSPOT_SSID"
+  sudo nmcli con add type wifi ifname "$WIFI_IF" con-name pins-hotspot autoconnect yes ssid "${HOTSPOT_SSID:-pins-T630}"
   sudo nmcli con modify pins-hotspot \
     802-11-wireless.mode ap 802-11-wireless.band bg 802-11-wireless.channel 6 802-11-wireless.powersave 2 \
-    wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$HOTSPOT_PASS" \
+    wifi-sec.key-mgmt wpa-psk wifi-sec.psk "${HOTSPOT_PASS:-astro1234}" \
     ipv4.method shared ipv4.addresses 10.42.0.1/24 connection.autoconnect yes
   sudo nmcli con up pins-hotspot || true
 fi
