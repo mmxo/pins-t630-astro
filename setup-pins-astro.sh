@@ -106,12 +106,9 @@ if [ -f "$CCD_SIM_CPP" ]; then
   XISF_REAL=$(find "$HOME/pins" "$HOME/pins-src/artifacts/src/libxisf/build" -name "libXISF.so.*" 2>/dev/null | head -n 1)
   [ -n "$XISF_REAL" ] && sudo ln -sf "$XISF_REAL" /usr/local/lib/libXISF.so
   cmake --build "$HOME/pins-src/artifacts/src/indi/build" --target indi_simulator_ccd -j"$(nproc)" 
-  ls "$HOME/pins"/libXISF.so* >/dev/null 2>&1 && sudo rm -f /usr/local/lib/libXISF* && sudo ldconfig
   sudo rm -f /usr/local/lib/libXISF* && sudo ldconfig
-  sudo cp -f "$HOME/pins-src/artifacts/src/indi/build/drivers/ccd/indi_simulator_ccd" /usr/bin/indi_simulator_ccd
 fi
 
-sudo install -m 755 "$HOME/pins-src/artifacts/src/indi/build/drivers/ccd/indi_simulator_ccd" /usr/bin/indi_simulator_ccd
 
 echo "=== 8. libXISF-Trennung, indiserver-Wrapper, MyFocuserPro2 & Test-FITS ==="
 REPO_DIR="${REPO_DIR:-$HOME/pins-t630-astro}"
@@ -204,25 +201,11 @@ sudo install -m 755 "$HOME/pins-src/artifacts/src/indi/build/drivers/ccd/indi_si
 echo "=== 10. Touch 'N' Stars 4:3 PHD2-Patch, Bildpfad & Offline-Kataloge ==="
 python3 -c '
 import glob, os
-old = "{top:`80px`,height:`calc(100% - 80px)`}:{top:`0`,height:`100%`}"
-new = "{top:`80px`,height:`calc(100% - 80px - var(--above-statusbar, 0px) - var(--status-panel-height, 260px) - 1rem)`}:{top:`0`,height:`calc(100% - var(--status-panel-height, 240px) - 1rem)`}"
-for p in glob.glob(os.path.expanduser("~/.local/share/NINA/Plugins/*/Touch-N-Stars/app/assets/GuidingPage-*.js")):
-    s = open(p).read()
-    if old in s:
-        open(p + ".bak", "w").write(s)
-        open(p, "w").write(s.replace(old, new, 1))
-'
-
-python3 -c '
-import glob, os
 for f in glob.glob(os.path.expanduser("~/.local/share/NINA/Plugins/*/Touch-N-Stars/app/assets/GuidingPage-*.js")):
     t = open(f).read()
     t = t.replace("{top:`80px`,height:`calc(100% - 80px)`}:{top:`0`,height:`100%`}", "{top:`80px`,height:`calc(100% - 80px - var(--above-statusbar, 0px) - var(--status-panel-height, 260px) - 1rem)`}:{top:`0`,height:`calc(100% - var(--status-panel-height, 240px) - 1rem)`}")
     t = t.replace("Math.min(vo,Math.max(yo,t/2))", "Math.min(vo,Math.max(yo,Math.min(t/2,(c.value.height-370)/.75)))")
     open(f, "w").write(t)
-for m in glob.glob(os.path.expanduser("~/.local/share/NINA/Plugins/*/Touch-N-Stars/app/*manifest*")):
-    mt = open(m).read().replace("\"standalone\"", "\"fullscreen\"")
-    open(m, "w").write(mt)
 for m in glob.glob(os.path.expanduser("~/.local/share/NINA/Plugins/*/Touch-N-Stars/app/*manifest*")):
     mt = open(m).read().replace("\"standalone\"", "\"fullscreen\"")
     open(m, "w").write(mt)
@@ -250,7 +233,7 @@ if [ "$(du -sm "$HOME/.local/share/NINA/FramingAssistantCache" | cut -f1)" -lt 5
   rm -f /tmp/nina-northern-sky.zip
 fi
 
-if [ ! -f /opt/astap/astap ] || [ -z "$(ls /opt/astap/*.290 2>/dev/null)" ]; then
+if [ ! -f /opt/astap/astap ] || [ -z "$(ls /opt/astap/*.1476 2>/dev/null)" ]; then
   PROTO="https:"
   ASTAP_HOST="${PROTO}//sourceforge.net"
   ASTAP_PATH="/projects/astap-program/files"
@@ -266,7 +249,7 @@ if ! grep -q "^\[astro\]" /etc/samba/smb.conf 2>/dev/null; then
   cat << SMB | sudo tee -a /etc/samba/smb.conf > /dev/null
 
 [astro]
-   path = $HOME
+   path = $HOME/astro-images
    browseable = yes
    read only = no
    valid users = $USER
