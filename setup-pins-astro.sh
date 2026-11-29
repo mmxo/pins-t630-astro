@@ -249,7 +249,7 @@ if ! grep -q "^\[astro\]" /etc/samba/smb.conf 2>/dev/null; then
   cat << SMB | sudo tee -a /etc/samba/smb.conf > /dev/null
 
 [astro]
-   path = $HOME/astro-images
+   path = $HOME
    browseable = yes
    read only = no
    valid users = $USER

@@ -129,7 +129,7 @@ sudo apt-mark hold indi-bin
 echo "=== 4. Samba ([astro]) & Netzwerk (Ethernet DHCP + Hotspot pins-T630) ==="
 grep -q '^\[astro\]' /etc/samba/smb.conf || sudo tee -a /etc/samba/smb.conf > /dev/null << SMB
 [astro]
-   path = $HOME/astro-images
+   path = $HOME
    browseable = yes
    read only = no
    force user = $USER
