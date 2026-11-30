@@ -10,7 +10,8 @@ mkdir -p "$PKG_DIR/bins" "$PKG_DIR/configs" "$PKG_DIR/systemd" "$PKG_DIR/udev" "
 # 1. Kompilierte Binaries, .NET 10 Runtime, PHD2, OpenCV (/usr/local/lib) & ASTAP sichern
 cp -a "$HOME/pins" "$PKG_DIR/bins/pins"
 cp -a "$HOME/.local/share/NINA" "$PKG_DIR/bins/NINA-data"
-rm -rf "$PKG_DIR/bins/NINA-data/Logs/"* "$PKG_DIR/bins/NINA-data/TnsCache/"* 2>/dev/null || true
+rm -rf "$PKG_DIR/bins/NINA-data/Logs/"* 2>/dev/null || true
+find "$PKG_DIR/bins/NINA-data/TnsCache" -mindepth 1 ! -name "settings.json" -exec rm -rf {} + 2>/dev/null || true
 cp -a /usr/share/dotnet "$PKG_DIR/bins/dotnet"
 cp -f /usr/bin/indi_simulator_ccd "$PKG_DIR/bins/"
 cp -f /usr/local/bin/indi-web-panel.py "$PKG_DIR/bins/"
