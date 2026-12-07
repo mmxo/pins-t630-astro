@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+set -e
+
+WORK_DIR="$HOME/tns-build-src"
+STAGE_DIR="/tmp/tns-update-pkg"
+OUT_FILE="$HOME/tns-update-$(date +%Y%m%d-%H%M).tar.xz"
+GH_BASE=$(printf 'https://github%s/Touch-N-Stars' '.com')
+
+echo "=========================================================="
+echo " Touch 'N' Stars – Update-Builder (.tar.xz)"
+echo "=========================================================="
+echo "  [1] Nur Touch-N-Stars WebApp (Frontend / UI)"
+echo "  [2] Nur N.I.N.A-Plugin-for-Touch-N-Stars (C# Backend)"
+echo "  [3] Beide Pakete (WebApp + N.I.N.A-Plugin)"
+echo "=========================================================="
+read -rp "Welche Pakete sollen gebaut werden? [1/2/3]: " CHOICE
+
+BUILD_WEB=0
+BUILD_PLUGIN=0
+case "$CHOICE" in
+  1) BUILD_WEB=1 ;;
+  2) BUILD_PLUGIN=1 ;;
+  3) BUILD_WEB=1; BUILD_PLUGIN=1 ;;
+  *) echo "Ungueltige Auswahl. Abbruch."; exit 1 ;;
+esac
+
+mkdir -p "$WORK_DIR"
+rm -rf "$STAGE_DIR"
+mkdir -p "$STAGE_DIR/payload"
+
+# Optional vorhandenes Plugin als Basis uebernehmen, damit Einzel-Updates vollstaendig bleiben
+EXISTING_PLUGIN=$(find "$HOME/.local/share/NINA/Plugins" -maxdepth 2 -type d -name "Touch-N-Stars" 2>/dev/null | head -n 1)
+if [ -n "$EXISTING_PLUGIN" ]; then
+  cp -a "$EXISTING_PLUGIN/." "$STAGE_DIR/payload/"
+fi
+
+# ----------------------------------------------------------
+# 1. Touch-N-Stars WebApp (Vue / Vite)
+# ----------------------------------------------------------
+if [ "$BUILD_WEB" -eq 1 ]; then
+  echo "=== [WebApp] Pruefe Node.js & hole Touch-N-Stars ==="
+  if ! command -v npm >/dev/null 2>&1; then
+    sudo apt-get update && sudo apt-get install -y nodejs npm
+  fi
+
+  if [ ! -d "$WORK_DIR/Touch-N-Stars/.git" ]; then
+    git clone "${GH_BASE}/Touch-N-Stars.git" "$WORK_DIR/Touch-N-Stars"
+  fi
+  cd "$WORK_DIR/Touch-N-Stars"
+  git fetch --all --tags --prune
+  LATEST_WEB_TAG=$(git tag --sort=-creatordate | head -n 1)
+  if [ -n "$LATEST_WEB_TAG" ]; then
+    echo "Nutze letztes WebApp-Release: $LATEST_WEB_TAG"
+    git checkout -f "$LATEST_WEB_TAG"
+  else
+    git checkout -f master && git pull --ff-only
+  fi
+
+  npm ci
+  npm run build
+
+  # HP-t630-Patches anwenden (VNC Port 5901, PHD2 4:3 Hoehe, Fullscreen-Manifest)
+  python3 -c '
+import glob, re
+for f in glob.glob("dist/assets/vnc-remote-*.js"):
+    s = open(f).read().replace("6080", "5901")
+    open(f, "w").write(s)
+for f in glob.glob("dist/assets/GuidingPage-*.js"):
+    s = open(f).read()
+    s = s.replace("{top:`80px`,height:`calc(100% - 80px)`}:{top:`0`,height:`100%`}", "{top:`80px`,height:`calc(100% - 80px - var(--above-statusbar, 0px) - var(--status-panel-height, 260px) - 1rem)`}:{top:`0`,height:`calc(100% - var(--status-panel-height, 240px) - 1rem)`}")
+    s = s.replace("Math.min(vo,Math.max(yo,t/2))", "Math.min(vo,Math.max(yo,Math.min(t/2,(c.value.height-370)/.75)))")
+    open(f, "w").write(s)
+for f in glob.glob("dist/*manifest*"):
+    s = re.sub(r"\"display\"\s*:\s*\"[^\"]+\"", "\"display\":\"fullscreen\"", open(f).read())
+    open(f, "w").write(s)
+'
+
+  rm -rf "$STAGE_DIR/payload/app"
+  mkdir -p "$STAGE_DIR/payload/app"
+  cp -a dist/. "$STAGE_DIR/payload/app/"
+fi
+
+# ----------------------------------------------------------
+# 2. N.I.N.A-Plugin-for-Touch-N-Stars (C# / .NET)
+# ----------------------------------------------------------
+if [ "$BUILD_PLUGIN" -eq 1 ]; then
+  echo "=== [Plugin] Hole N.I.N.A-Plugin-for-Touch-N-Stars ==="
+  if [ ! -d "$WORK_DIR/N.I.N.A-Plugin-for-Touch-N-Stars/.git" ]; then
+    git clone "${GH_BASE}/N.I.N.A-Plugin-for-Touch-N-Stars.git" "$WORK_DIR/N.I.N.A-Plugin-for-Touch-N-Stars"
+  fi
+  cd "$WORK_DIR/N.I.N.A-Plugin-for-Touch-N-Stars"
+  git fetch --all --tags --prune
+  LATEST_PLG_TAG=$(git tag --sort=-creatordate | head -n 1)
+  if [ -n "$LATEST_PLG_TAG" ]; then
+    echo "Nutze letztes Plugin-Release: $LATEST_PLG_TAG"
+    git checkout -f "$LATEST_PLG_TAG"
+  else
+    git checkout -f main && git pull --ff-only
+  fi
+
+  CSPROJ=$(find . -maxdepth 2 -name "Touch-N-Stars.csproj" | head -n 1)
+  rm -rf "$STAGE_DIR/plugin-build"
+  dotnet build "$CSPROJ" -c Release \
+    -p:NINA_PATH="$HOME/pins" \
+    -p:ReferencePath="$HOME/pins" \
+    -o "$STAGE_DIR/plugin-build"
+
+  # Nur Plugin-Dateien aktualisieren, ohne den gebauten app/-Ordner zu ueberschreiben
+  find "$STAGE_DIR/plugin-build" -maxdepth 1 -type f -exec cp -f {} "$STAGE_DIR/payload/" \;
+  rm -rf "$STAGE_DIR/plugin-build"
+fi
+
+# ----------------------------------------------------------
+# 3. Zielrechner-Installer erzeugen & als .tar.xz packen
+# ----------------------------------------------------------
+cat << 'INST' > "$STAGE_DIR/install-tns-update.sh"
+#!/usr/bin/env bash
+set -e
+DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+TARGET_DIR=$(find "$HOME/.local/share/NINA/Plugins" -maxdepth 2 -type d -name "Touch-N-Stars" 2>/dev/null | head -n 1)
+[ -z "$TARGET_DIR" ] && TARGET_DIR="$HOME/.local/share/NINA/Plugins/3.0.0/Touch-N-Stars"
+
+if [ -d "$TARGET_DIR" ]; then
+  BACKUP_DIR="$HOME/tns-backup-$(date +%Y%m%d-%H%M%S)"
+  echo "Sichere bestehendes Plugin nach: $BACKUP_DIR"
+  cp -a "$TARGET_DIR" "$BACKUP_DIR"
+fi
+
+mkdir -p "$TARGET_DIR"
+cp -a "$DIR/payload/." "$TARGET_DIR/"
+
+if systemctl list-unit-files | grep -q "^pins.service"; then
+  echo "Starte pins.service neu..."
+  sudo systemctl restart pins.service
+fi
+
+echo "Touch-'N'-Stars-Update erfolgreich eingespielt nach: $TARGET_DIR"
+INST
+chmod +x "$STAGE_DIR/install-tns-update.sh"
+
+echo "=== Packe Update-Archiv (.tar.xz) ==="
+tar -cJf "$OUT_FILE" -C /tmp tns-update-pkg
+rm -rf "$STAGE_DIR"
+ls -lh "$OUT_FILE"
