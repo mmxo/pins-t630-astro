@@ -137,9 +137,10 @@ PROPS
 </Project>
 TARGETS
 
+  sed -i -E 's|<TargetFramework>[^<]+</TargetFramework>|<TargetFramework>net10.0</TargetFramework>|g' "$CSPROJ"
   rm -rf "$STAGE_DIR/plugin-build" "$CSPROJ_DIR/obj" "$CSPROJ_DIR/bin"
-  dotnet restore "$CSPROJ" -p:TargetFramework=net10.0
-  dotnet build "$CSPROJ" -c Release -p:TargetFramework=net10.0 \
+  dotnet restore "$CSPROJ"
+  dotnet build "$CSPROJ" -c Release \
     -o "$STAGE_DIR/plugin-build"
 
   # Nur Plugin-Dateien aktualisieren, ohne den gebauten app/-Ordner zu ueberschreiben
