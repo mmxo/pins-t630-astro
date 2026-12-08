@@ -137,7 +137,8 @@ PROPS
 </Project>
 TARGETS
 
-  rm -rf "$STAGE_DIR/plugin-build"
+  rm -rf "$STAGE_DIR/plugin-build" "$CSPROJ_DIR/obj" "$CSPROJ_DIR/bin"
+  dotnet restore "$CSPROJ" -p:TargetFramework=net10.0
   dotnet build "$CSPROJ" -c Release -p:TargetFramework=net10.0 \
     -o "$STAGE_DIR/plugin-build"
 
