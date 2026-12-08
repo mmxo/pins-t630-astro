@@ -128,7 +128,7 @@ PROPS
     <ItemGroup>
       <_PinsDlls Include="${NINA_DLL_DIR}/*.dll"
                  Exclude="${NINA_DLL_DIR}/Touch*Stars*.dll;${NINA_DLL_DIR}/System.*.dll;${NINA_DLL_DIR}/Microsoft.*.dll;${NINA_DLL_DIR}/netstandard.dll;${NINA_DLL_DIR}/mscorlib.dll" />
-      <_PinsDlls Include="${NINA_DLL_DIR}/System.ComponentModel.Composition.dll" Condition="Exists('${NINA_DLL_DIR}/System.ComponentModel.Composition.dll')" />
+      <_PinsDlls Include="${NINA_DLL_DIR}/System.ComponentModel.Composition.dll;${NINA_DLL_DIR}/System.Configuration.ConfigurationManager.dll;${NINA_DLL_DIR}/System.Windows*.dll;${NINA_DLL_DIR}/Presentation*.dll;${NINA_DLL_DIR}/WindowsBase.dll" />
       <Reference Remove="@(_PinsDlls->'%(Filename)')" />
       <Reference Include="@(_PinsDlls->'%(Filename)')">
         <HintPath>%(_PinsDlls.FullPath)</HintPath>
