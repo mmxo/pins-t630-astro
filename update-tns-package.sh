@@ -101,26 +101,31 @@ if [ "$BUILD_PLUGIN" -eq 1 ]; then
   fi
 
   CSPROJ=$(find . -maxdepth 2 -name "Touch-N-Stars.csproj" | head -n 1)
+  CSPROJ_DIR=$(dirname "$CSPROJ")
   NINA_DLL_DIR=$(dirname "$(find "$HOME/pins" "$HOME" -maxdepth 5 -name "NINA.Astrometry.dll" 2>/dev/null | head -n 1)")
   echo "Nutze NINA/PINS-Assemblies aus: $NINA_DLL_DIR"
 
   mkdir -p .git/info
   grep -qxF "Directory.Build.targets" .git/info/exclude 2>/dev/null || echo "Directory.Build.targets" >> .git/info/exclude
-  cat << TARGETS > Directory.Build.targets
+  grep -qxF "Touch-N-Stars/Directory.Build.targets" .git/info/exclude 2>/dev/null || echo "Touch-N-Stars/Directory.Build.targets" >> .git/info/exclude
+
+  cat << TARGETS > "$CSPROJ_DIR/Directory.Build.targets"
 <Project>
   <PropertyGroup>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
-  <ItemGroup>
-    <ProjectReference Remove="@(ProjectReference)" />
-    <_PinsDlls Include="${NINA_DLL_DIR}/NINA.*.dll;${NINA_DLL_DIR}/PINS*.dll" />
-    <Reference Remove="@(_PinsDlls->'%(Filename)')" />
-    <Reference Include="@(_PinsDlls->'%(Filename)')">
-      <HintPath>%(_PinsDlls.FullPath)</HintPath>
-      <Private>false</Private>
-    </Reference>
-  </ItemGroup>
+  <Target Name="AddPinsRefs" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <ProjectReference Remove="@(ProjectReference)" />
+      <_PinsDlls Include="${NINA_DLL_DIR}/NINA.*.dll;${NINA_DLL_DIR}/PINS*.dll" />
+      <Reference Remove="@(_PinsDlls->'%(Filename)')" />
+      <Reference Include="@(_PinsDlls->'%(Filename)')">
+        <HintPath>%(_PinsDlls.FullPath)</HintPath>
+        <Private>false</Private>
+      </Reference>
+    </ItemGroup>
+  </Target>
 </Project>
 TARGETS
 
