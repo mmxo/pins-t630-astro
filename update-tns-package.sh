@@ -39,8 +39,10 @@ fi
 # ----------------------------------------------------------
 if [ "$BUILD_WEB" -eq 1 ]; then
   echo "=== [WebApp] Pruefe Node.js & hole Touch-N-Stars ==="
-  if ! command -v npm >/dev/null 2>&1; then
-    sudo apt-get update && sudo apt-get install -y nodejs npm
+  NODE_MAJOR=$(node -v 2>/dev/null | sed -E "s/^v([0-9]+).*/\1/" || echo 0)
+  if [ "${NODE_MAJOR:-0}" -lt 20 ]; then
+    curl -fsSL https://nodesource.com | sudo -E bash -
+    sudo apt-get install -y nodejs
   fi
 
   if [ ! -d "$WORK_DIR/Touch-N-Stars/.git" ]; then
