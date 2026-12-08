@@ -5,7 +5,7 @@ echo "=========================================================="
 echo " Installierte Astro-Versionen ($(hostname))"
 echo "=========================================================="
 
-python3 -c '
+python3 - << 'PY'
 import glob, json, os, re, subprocess
 
 def get_dll_version(path):
@@ -26,8 +26,9 @@ if base_list:
             web_ver = data[0].get("version", "unbekannt")
         elif isinstance(data, dict):
             web_ver = data.get("version") or (data.get("releases", [{}])[0].get("version", "unbekannt"))
+    dll_path = os.path.join(base, "Touch-N-Stars.dll")
     print(f"Touch-N-Stars WebApp : {web_ver}")
-    print(f"N.I.N.A.-Plugin DLL  : {get_dll_version(os.path.join(base, 'Touch-N-Stars.dll'))}")
+    print(f"N.I.N.A.-Plugin DLL  : {get_dll_version(dll_path)}")
 else:
     print("Touch-N-Stars        : nicht gefunden")
 
@@ -36,7 +37,7 @@ for candidate in ["~/pins/NINA.dll", "~/pins/NINA.Core.dll"]:
     if os.path.exists(p):
         print(f"PINS / N.I.N.A. Core : {get_dll_version(p)}")
         break
-'
+PY
 
 PHD2_VER=$(dpkg-query -W -f='${Version}\n' phd2 2>/dev/null || true)
 [ -n "$PHD2_VER" ] && echo "PHD2 Guiding         : $PHD2_VER"
