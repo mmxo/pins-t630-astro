@@ -50,7 +50,7 @@ if [ "$BUILD_WEB" -eq 1 ]; then
   fi
   cd "$WORK_DIR/Touch-N-Stars"
   git fetch --all --tags --prune
-  LATEST_WEB_TAG=$(python3 -c "import urllib.request,json; print(json.loads(urllib.request.urlopen('https://github.com').read())['tag_name'])" 2>/dev/null || git tag --sort=-v:refname | grep -viE "alpha|beta|rc|dev|pre" | head -n 1)
+  LATEST_WEB_TAG=$(python3 -c 'import re, subprocess; tags = subprocess.check_output(["git", "tag"]).decode().splitlines(); stable = [(tuple(int(x) for x in m.group(1).split(".")), t) for t in tags if not re.search(r"(alpha|beta|rc|dev|pre|latest)", t, re.I) and (m := re.search(r"(\d+(?:\.\d+){2,3})", t))]; stable.sort(); print(stable[-1][1] if stable else "")')
   if [ -n "$LATEST_WEB_TAG" ]; then
     echo "Nutze letztes WebApp-Release: $LATEST_WEB_TAG"
     git checkout -f "$LATEST_WEB_TAG"
@@ -92,7 +92,7 @@ if [ "$BUILD_PLUGIN" -eq 1 ]; then
   fi
   cd "$WORK_DIR/N.I.N.A-Plugin-for-Touch-N-Stars"
   git fetch --all --tags --prune
-  LATEST_PLG_TAG=$(python3 -c "import urllib.request,json; print(json.loads(urllib.request.urlopen('https://github.com').read())['tag_name'])" 2>/dev/null || git tag --sort=-v:refname | grep -viE "alpha|beta|rc|dev|pre" | head -n 1)
+  LATEST_PLG_TAG=$(python3 -c 'import re, subprocess; tags = subprocess.check_output(["git", "tag"]).decode().splitlines(); stable = [(tuple(int(x) for x in m.group(1).split(".")), t) for t in tags if not re.search(r"(alpha|beta|rc|dev|pre|latest)", t, re.I) and (m := re.search(r"(\d+(?:\.\d+){2,3})", t))]; stable.sort(); print(stable[-1][1] if stable else "")')
   if [ -n "$LATEST_PLG_TAG" ]; then
     echo "Nutze letztes Plugin-Release: $LATEST_PLG_TAG"
     git checkout -f "$LATEST_PLG_TAG"
