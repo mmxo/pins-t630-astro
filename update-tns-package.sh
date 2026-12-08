@@ -106,18 +106,26 @@ if [ "$BUILD_PLUGIN" -eq 1 ]; then
   echo "Nutze NINA/PINS-Assemblies aus: $NINA_DLL_DIR"
 
   mkdir -p .git/info
-  grep -qxF "Directory.Build.targets" .git/info/exclude 2>/dev/null || echo "Directory.Build.targets" >> .git/info/exclude
-  grep -qxF "Touch-N-Stars/Directory.Build.targets" .git/info/exclude 2>/dev/null || echo "Touch-N-Stars/Directory.Build.targets" >> .git/info/exclude
+  for excl in Directory.Build.props Directory.Build.targets Touch-N-Stars/Directory.Build.props Touch-N-Stars/Directory.Build.targets; do
+    grep -qxF "$excl" .git/info/exclude 2>/dev/null || echo "$excl" >> .git/info/exclude
+  done
 
-  cat << TARGETS > "$CSPROJ_DIR/Directory.Build.targets"
+  cat << PROPS > "$CSPROJ_DIR/Directory.Build.props"
 <Project>
   <PropertyGroup>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
+</Project>
+PROPS
+
+  cat << TARGETS > "$CSPROJ_DIR/Directory.Build.targets"
+<Project>
+  <ItemGroup>
+    <ProjectReference Remove="@(ProjectReference)" />
+  </ItemGroup>
   <Target Name="AddPinsRefs" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup>
-      <ProjectReference Remove="@(ProjectReference)" />
       <_PinsDlls Include="${NINA_DLL_DIR}/NINA.*.dll;${NINA_DLL_DIR}/PINS*.dll" />
       <Reference Remove="@(_PinsDlls->'%(Filename)')" />
       <Reference Include="@(_PinsDlls->'%(Filename)')">
@@ -130,7 +138,7 @@ if [ "$BUILD_PLUGIN" -eq 1 ]; then
 TARGETS
 
   rm -rf "$STAGE_DIR/plugin-build"
-  dotnet build "$CSPROJ" -c Release \
+  dotnet build "$CSPROJ" -c Release -p:TargetFramework=net10.0 \
     -o "$STAGE_DIR/plugin-build"
 
   # Nur Plugin-Dateien aktualisieren, ohne den gebauten app/-Ordner zu ueberschreiben
