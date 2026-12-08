@@ -126,7 +126,9 @@ PROPS
   </ItemGroup>
   <Target Name="AddPinsRefs" BeforeTargets="ResolveAssemblyReferences">
     <ItemGroup>
-      <_PinsDlls Include="${NINA_DLL_DIR}/NINA.*.dll;${NINA_DLL_DIR}/PINS*.dll" />
+      <_PinsDlls Include="${NINA_DLL_DIR}/*.dll"
+                 Exclude="${NINA_DLL_DIR}/Touch*Stars*.dll;${NINA_DLL_DIR}/System.*.dll;${NINA_DLL_DIR}/Microsoft.*.dll;${NINA_DLL_DIR}/netstandard.dll;${NINA_DLL_DIR}/mscorlib.dll" />
+      <_PinsDlls Include="${NINA_DLL_DIR}/System.ComponentModel.Composition.dll" Condition="Exists('${NINA_DLL_DIR}/System.ComponentModel.Composition.dll')" />
       <Reference Remove="@(_PinsDlls->'%(Filename)')" />
       <Reference Include="@(_PinsDlls->'%(Filename)')">
         <HintPath>%(_PinsDlls.FullPath)</HintPath>
