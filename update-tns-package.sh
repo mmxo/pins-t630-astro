@@ -106,7 +106,12 @@ if [ "$BUILD_PLUGIN" -eq 1 ]; then
   echo "Nutze NINA/PINS-Assemblies aus: $NINA_DLL_DIR"
 
   mkdir -p .git/info
-  for excl in Directory.Build.props Directory.Build.targets Touch-N-Stars/Directory.Build.props Touch-N-Stars/Directory.Build.targets; do
+  cat << 'SHIM' > "$CSPROJ_DIR/LinuxWpfShim.cs"
+namespace System.Windows.Threading {
+    public class DispatcherObject { }
+}
+SHIM
+  for excl in Directory.Build.props Directory.Build.targets LinuxWpfShim.cs Touch-N-Stars/Directory.Build.props Touch-N-Stars/Directory.Build.targets Touch-N-Stars/LinuxWpfShim.cs; do
     grep -qxF "$excl" .git/info/exclude 2>/dev/null || echo "$excl" >> .git/info/exclude
   done
 
