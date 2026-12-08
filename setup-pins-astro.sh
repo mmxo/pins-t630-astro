@@ -320,3 +320,14 @@ if [ -n "$WIFI_IF" ]; then
 fi
 
 echo "=== Setup abgeschlossen! Bitte einmal 'sudo reboot' ausfuehren. ==="
+
+# === Hilfsskripte dauerhaft ins Home-Verzeichnis uebernehmen ===
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+chmod +x "$REPO_DIR"/*.sh 2>/dev/null || true
+for scr in restart-astro.sh shutdown-astro.sh update-tns-package.sh check-versions.sh fix-network-hp630.sh prepare-test-fits.sh; do
+  if [ -f "$REPO_DIR/$scr" ]; then
+    cp -f "$REPO_DIR/$scr" "$HOME/$scr"
+    chmod +x "$HOME/$scr"
+  fi
+done
+echo "Hilfsskripte verfuegbar in $REPO_DIR und $HOME"

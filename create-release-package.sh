@@ -205,9 +205,30 @@ if [ -n "$WIFI_IF" ]; then
 fi
 
 echo "=== Offline-/Binär-Installation abgeschlossen! Bitte einmal 'sudo reboot' ausfuehren. ==="
+
+mkdir -p "$HOME/pins-t630-astro"
+for scr in setup-pins-astro.sh create-release-package.sh restart-astro.sh shutdown-astro.sh update-tns-package.sh check-versions.sh fix-network-hp630.sh prepare-test-fits.sh; do
+  if [ -f "$DIR/$scr" ]; then
+    cp -f "$DIR/$scr" "$HOME/pins-t630-astro/$scr"
+    chmod +x "$HOME/pins-t630-astro/$scr"
+    if [ "$scr" != "setup-pins-astro.sh" ] && [ "$scr" != "create-release-package.sh" ]; then
+      cp -f "$DIR/$scr" "$HOME/$scr"
+      chmod +x "$HOME/$scr"
+    fi
+  fi
+done
+
 INST
 chmod +x "$PKG_DIR/install-release.sh"
 
 tar $TAR_OPT "$OUT_FILE" -C /tmp pins-t630-release
 rm -rf "$PKG_DIR"
 ls -lh "$OUT_FILE"
+
+# === Alle aktuellen Repo-Skripte in das Release-Paket aufnehmen ===
+REL_REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+for scr in setup-pins-astro.sh create-release-package.sh restart-astro.sh shutdown-astro.sh update-tns-package.sh check-versions.sh fix-network-hp630.sh prepare-test-fits.sh; do
+  if [ -f "$REL_REPO_DIR/$scr" ]; then
+    cp -f "$REL_REPO_DIR/$scr" "$STAGE_DIR/" 2>/dev/null || true
+  fi
+done
