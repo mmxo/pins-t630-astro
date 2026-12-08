@@ -9,7 +9,7 @@ python3 - << 'PY'
 import glob, json, os, re, subprocess
 
 def get_dll_version(path):
-    if not os.path.exists(path):
+    if not path or not os.path.exists(path):
         return "nicht gefunden"
     out = subprocess.check_output(["strings", path], stderr=subprocess.DEVNULL).decode("utf-8", "ignore")
     m = re.findall(r"\b\d+\.\d+\.\d+\.\d+\b", out)
@@ -26,7 +26,8 @@ if base_list:
             web_ver = data[0].get("version", "unbekannt")
         elif isinstance(data, dict):
             web_ver = data.get("version") or (data.get("releases", [{}])[0].get("version", "unbekannt"))
-    dll_path = os.path.join(base, "Touch-N-Stars.dll")
+    dll_matches = glob.glob(os.path.join(base, "*Touch*Stars*.dll"))
+    dll_path = dll_matches[0] if dll_matches else ""
     print(f"Touch-N-Stars WebApp : {web_ver}")
     print(f"N.I.N.A.-Plugin DLL  : {get_dll_version(dll_path)}")
 else:
@@ -39,7 +40,7 @@ for candidate in ["~/pins/NINA.dll", "~/pins/NINA.Core.dll"]:
         break
 PY
 
-PHD2_VER=$(dpkg-query -W -f='${Version}\n' phd2 2>/dev/null || true)
+PHD2_VER=$(dpkg-query -W -f='${Version}\n' phd2 2>/dev/null || which phd2 2>/dev/null || true)
 [ -n "$PHD2_VER" ] && echo "PHD2 Guiding         : $PHD2_VER"
 
 INDI_VER=$(dpkg-query -W -f='${Version}\n' indi-bin 2>/dev/null || true)
