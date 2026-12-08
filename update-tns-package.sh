@@ -41,7 +41,7 @@ if [ "$BUILD_WEB" -eq 1 ]; then
   echo "=== [WebApp] Pruefe Node.js & hole Touch-N-Stars ==="
   NODE_MAJOR=$(node -v 2>/dev/null | sed -E "s/^v([0-9]+).*/\1/" || echo 0)
   if [ "${NODE_MAJOR:-0}" -lt 20 ]; then
-    curl -fsSL https://nodesource.com | sudo -E bash -
+    curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
     sudo apt-get install -y nodejs
   fi
 
