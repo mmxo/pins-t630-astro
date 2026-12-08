@@ -101,15 +101,20 @@ if [ "$BUILD_PLUGIN" -eq 1 ]; then
   fi
 
   CSPROJ=$(find . -maxdepth 2 -name "Touch-N-Stars.csproj" | head -n 1)
+  NINA_DLL_DIR=$(dirname "$(find "$HOME/pins" "$HOME" -maxdepth 5 -name "NINA.Astrometry.dll" 2>/dev/null | head -n 1)")
+  echo "Nutze NINA/PINS-Assemblies aus: $NINA_DLL_DIR"
+
   mkdir -p .git/info
   grep -qxF "Directory.Build.targets" .git/info/exclude 2>/dev/null || echo "Directory.Build.targets" >> .git/info/exclude
-  cat << 'TARGETS' > Directory.Build.targets
+  cat << TARGETS > Directory.Build.targets
 <Project>
   <PropertyGroup>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <TargetFramework>net10.0</TargetFramework>
   </PropertyGroup>
   <ItemGroup>
-    <_PinsDlls Include="$(HOME)/pins/NINA.*.dll;$(HOME)/pins/PINS*.dll" />
+    <ProjectReference Remove="@(ProjectReference)" />
+    <_PinsDlls Include="${NINA_DLL_DIR}/NINA.*.dll;${NINA_DLL_DIR}/PINS*.dll" />
     <Reference Remove="@(_PinsDlls->'%(Filename)')" />
     <Reference Include="@(_PinsDlls->'%(Filename)')">
       <HintPath>%(_PinsDlls.FullPath)</HintPath>
@@ -121,7 +126,6 @@ TARGETS
 
   rm -rf "$STAGE_DIR/plugin-build"
   dotnet build "$CSPROJ" -c Release \
-    -p:EnableWindowsTargeting=true \
     -o "$STAGE_DIR/plugin-build"
 
   # Nur Plugin-Dateien aktualisieren, ohne den gebauten app/-Ordner zu ueberschreiben
