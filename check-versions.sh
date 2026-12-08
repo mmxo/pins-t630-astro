@@ -27,7 +27,7 @@ if base_list:
         elif isinstance(data, dict):
             web_ver = data.get("version") or (data.get("releases", [{}])[0].get("version", "unbekannt"))
     print(f"Touch-N-Stars WebApp : {web_ver}")
-    print(f"N.I.N.A.-Plugin DLL  : {get_dll_version(os.path.join(base, \"Touch-N-Stars.dll\"))}")
+    print(f"N.I.N.A.-Plugin DLL  : {get_dll_version(os.path.join(base, 'Touch-N-Stars.dll'))}")
 else:
     print("Touch-N-Stars        : nicht gefunden")
 
