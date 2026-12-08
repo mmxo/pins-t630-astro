@@ -132,10 +132,15 @@ fi
 mkdir -p "$TARGET_DIR"
 cp -a "$DIR/payload/." "$TARGET_DIR/"
 
-if systemctl list-unit-files | grep -q "^pins.service"; then
-  echo "Starte pins.service neu..."
-  sudo systemctl restart pins.service
-fi
+echo "=========================================================="
+echo " EMPFEHLUNG: Bitte das System einmal komplett neu starten,"
+echo " damit PINS, INDI, PHD2 und alle USB-Geraete sauber laufen."
+echo "=========================================================="
+read -rp "Rechner jetzt neu starten (sudo reboot)? [J/n]: " REBOOT_ANS
+case "${REBOOT_ANS:-J}" in
+  [jJyY]*) echo "Starte System neu..."; sudo reboot ;;
+  *) echo "Neustart uebersprungen. Bitte spaeter manuell ausfuehren: sudo reboot" ;;
+esac
 
 echo "Touch-'N'-Stars-Update erfolgreich eingespielt nach: $TARGET_DIR"
 INST
