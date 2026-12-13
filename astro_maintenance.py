@@ -33,8 +33,8 @@ CH340_VID = "1a86"
 CH340_PID = "7523"
 
 # Bei jeder Weitergabe/Änderung Versionsnummer und Datum aktualisieren.
-SCRIPT_VERSION = "0.2.1"
-SCRIPT_BUILD_DATE = "2026-12-11"
+SCRIPT_VERSION = "0.2.3"
+SCRIPT_BUILD_DATE = "2026-12-13"
 
 
 def run(command: list[str]) -> str:
@@ -143,34 +143,177 @@ def probe(port: str, baud: int = 9600) -> tuple[str | None, str]:
     try:
         import serial
     except ImportError:
-        raise RuntimeError("pySerial fehlt. Installation: python3 -m pip install pyserial")
+        raise RuntimeError(
+            "pySerial fehlt. Installation: python3 -m pip install pyserial"
+        )
 
-    # Ablauf entspricht dem erfolgreichen manuellen Direkt-Test:
-    # Port zuerst öffnen, danach DTR/RTS deaktivieren.
+    mount_link = Path("/dev/mount")
+
+    def onstep_port(candidate: Path) -> bool:
+        """Erkennt den CH340 unter dem integrierten Terminus-Hub."""
+        sys_device = Path("/sys/class/tty") / candidate.name / "device"
+        try:
+            current = sys_device.resolve(strict=True)
+            for parent in (current, *current.parents):
+                vendor_file = parent / "idVendor"
+                product_file = parent / "idProduct"
+                if vendor_file.exists() and product_file.exists():
+                    vendor = vendor_file.read_text().strip().lower()
+                    product = product_file.read_text().strip().lower()
+                    if vendor == "1a40" and product == "0101":
+                        return True
+        except OSError:
+            pass
+        return False
+
+    def find_onstep_port() -> Path | None:
+        """Sucht den OnStep-CH340 nach USB-Neuanmeldung erneut."""
+        for candidate in sorted(Path("/dev").glob("ttyUSB*")):
+            if onstep_port(candidate):
+                return candidate
+        return None
+
+    # Der Hub-Pfad identifiziert den OnStep-Zweig auch ohne /dev/mount.
+    if onstep_port(Path(port)):
+        deadline = time.monotonic() + 30.0
+        attempt = 0
+        ser = None
+        hupcl_state = "unbekannt"
+        last_response = "keine Antwort"
+        last_usb_target = None
+
+        try:
+            while time.monotonic() < deadline:
+                if ser is None:
+                    try:
+                        candidate = find_onstep_port()
+                        if candidate is None:
+                            raise FileNotFoundError(
+                                "OnStep-CH340 unter dem Terminus-Hub "
+                                "momentan nicht vorhanden"
+                            )
+
+                        serial_device = str(candidate)
+                        if mount_link.exists():
+                            try:
+                                if mount_link.resolve() == candidate.resolve():
+                                    serial_device = "/dev/mount"
+                            except OSError:
+                                pass
+
+                        current_target = str(Path(serial_device).resolve())
+                        ser = serial.Serial(
+                            serial_device,
+                            baudrate=baud,
+                            bytesize=8,
+                            parity="N",
+                            stopbits=1,
+                            timeout=0.8,
+                            write_timeout=1,
+                            xonxoff=False,
+                            rtscts=False,
+                            dsrdtr=False,
+                            exclusive=True
+                        )
+                        ser.dtr = False
+                        ser.rts = False
+
+                        flags = termios.tcgetattr(ser.fileno())[2]
+                        hupcl_state = (
+                            "gesetzt" if flags & termios.HUPCL else "gelöscht"
+                        )
+
+                        if last_usb_target is not None:
+                            print(
+                                "  USB-Verbindung wieder da: "
+                                f"{serial_device} -> {current_target}"
+                            )
+                        else:
+                            print(
+                                "  Serielle Schnittstelle geöffnet: "
+                                f"{serial_device} -> {current_target}"
+                            )
+
+                        last_usb_target = current_target
+
+                        # Eigenes Zeitfenster für den OnStep-Start.
+                        deadline = time.monotonic() + 30.0
+
+                        for _ in range(3):
+                            ser.write(b"\r\n")
+                            ser.flush()
+                            time.sleep(0.05)
+
+                    except (serial.SerialException, OSError) as exc:
+                        print(f"  Warte auf OnStep-USB-Verbindung: {exc}")
+                        if ser is not None:
+                            try:
+                                ser.close()
+                            except Exception:
+                                pass
+                            ser = None
+                        time.sleep(0.5)
+                        continue
+
+                attempt += 1
+                try:
+                    answer = read_response(ser, b":GVP#")
+                    last_response = answer or "keine Antwort"
+                    print(f"  OnStep {attempt:02d}: {last_response!r}")
+
+                    if "On-Step" in answer:
+                        version = read_response(ser, b":GVN#")
+                        return "Mount (OnStep)", (
+                            f"{answer} Version: {version or 'keine Antwort'}; "
+                            f"HUPCL {hupcl_state}"
+                        )
+
+                except (serial.SerialException, OSError) as exc:
+                    print(
+                        f"  USB/Seriell-Verbindung unterbrochen: {exc}"
+                    )
+                    try:
+                        ser.close()
+                    except Exception:
+                        pass
+                    ser = None
+
+                    # Eigenes Zeitfenster für USB-Wiederverbindung.
+                    deadline = time.monotonic() + 30.0
+
+                remaining = deadline - time.monotonic()
+                if remaining > 0:
+                    time.sleep(min(1.5, remaining))
+
+            return None, (
+                "On-Step# innerhalb des Zeitfensters nicht erkannt; "
+                f"letzte Antwort: {last_response}; HUPCL {hupcl_state}"
+            )
+
+        finally:
+            if ser is not None and ser.is_open:
+                ser.close()
+
+    # Focuser: unveränderte MyFocuserPro2-Abfrage.
     ser = serial.Serial(
-        port, baudrate=baud, bytesize=8, parity="N", stopbits=1,
-        timeout=2, write_timeout=1, xonxoff=False, rtscts=False,
-        dsrdtr=False, exclusive=True
+        port,
+        baudrate=baud,
+        bytesize=8,
+        parity="N",
+        stopbits=1,
+        timeout=2,
+        write_timeout=1,
+        xonxoff=False,
+        rtscts=False,
+        dsrdtr=False,
+        exclusive=True
     )
+
     try:
         ser.dtr = False
         ser.rts = False
-        # AlpacaBridge dokumentiert HUPCL-Reset-Effekte bei bestimmten
-        # CH340/CH341-Konstellationen. Wir messen das Flag hier nur:
-        # keine Änderung ohne kontrollierten Hardwaretest.
         flags = termios.tcgetattr(ser.fileno())[2]
         hupcl_state = "gesetzt" if flags & termios.HUPCL else "gelöscht"
-        for _ in range(3):
-            ser.write(b"\r\n")
-            ser.flush()
-            time.sleep(0.1)
-
-        answer = read_response(ser, b":GVP#")
-        if "On-Step" in answer:
-            version = read_response(ser, b":GVN#")
-            return "Mount (OnStep)", (
-                f"{answer} Version: {version or 'keine Antwort'}; HUPCL {hupcl_state}"
-            )
 
         for attempt in range(3):
             answer = read_response(ser, b":03#")
@@ -180,11 +323,14 @@ def probe(port: str, baud: int = 9600) -> tuple[str | None, str]:
                 )
             if attempt < 2:
                 time.sleep(0.2)
-        return None, f"kein bekanntes Geräteprotokoll erkannt; HUPCL {hupcl_state}"
+
+        return None, (
+            f"kein bekanntes Geräteprotokoll erkannt; HUPCL {hupcl_state}"
+        )
+
     finally:
         if ser.is_open:
             ser.close()
-
 
 def udev_properties(device: str) -> dict[str, str]:
     output = run(["udevadm", "info", "--query=property", f"--name={device}"])
