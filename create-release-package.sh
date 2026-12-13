@@ -218,6 +218,16 @@ for scr in setup-pins-astro.sh create-release-package.sh restart-astro.sh shutdo
   fi
 done
 
+# === Offline-Sternatlas & Framing-Cache wiederherstellen ===
+for cache_dir in TnsCache FramingAssistantCache; do
+  if [ -d "$DIR/nina-cache/$cache_dir" ]; then
+    echo "Installiere Offline-Atlas-Cache: $cache_dir ..."
+    mkdir -p "$HOME/.local/share/NINA"
+    cp -rn "$DIR/nina-cache/$cache_dir" "$HOME/.local/share/NINA/"
+  fi
+done
+
+
 INST
 chmod +x "$PKG_DIR/install-release.sh"
 
@@ -230,5 +240,14 @@ REL_REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 for scr in setup-pins-astro.sh create-release-package.sh restart-astro.sh shutdown-astro.sh update-tns-package.sh check-versions.sh fix-network-hp630.sh prepare-test-fits.sh; do
   if [ -f "$REL_REPO_DIR/$scr" ]; then
     cp -f "$REL_REPO_DIR/$scr" "$STAGE_DIR/" 2>/dev/null || true
+  fi
+done
+
+# === Offline-Sternatlas & Framing-Cache (falls vorhanden) in das Release-Paket aufnehmen ===
+for cache_dir in TnsCache FramingAssistantCache; do
+  if [ -d "$HOME/.local/share/NINA/$cache_dir" ]; then
+    echo "Nehme $cache_dir in Release-Paket auf..."
+    mkdir -p "$STAGE_DIR/nina-cache"
+    cp -a "$HOME/.local/share/NINA/$cache_dir" "$STAGE_DIR/nina-cache/"
   fi
 done
