@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 set -e
+BUILD_LOG="$HOME/update-tns-build-$(date +%Y%m%d-%H%M%S).log"
+exec > >(tee -a "$BUILD_LOG") 2>&1
 
 WORK_DIR="$HOME/tns-build-src"
 STAGE_DIR="/tmp/tns-update-pkg"
@@ -58,6 +60,7 @@ if [ "$BUILD_WEB" -eq 1 ]; then
     git checkout -f master && git pull --ff-only
   fi
 
+  python3 -c 'p="src/services/apiPinsService.js src/services/api/core.js src/services/websocketMountControl.js"; s=open(p).read().replace("getINDIDeviceList(device) {\n    const { API_URL } = getUrls();\n    return this._simpleGetRequest(`${API_URL}indi/${device}`);\n  },", "async getINDIDeviceList(device) {\n    const { API_URL } = getUrls();\n    const res = await this._simpleGetRequest(`${API_URL}indi/${device}`);\n    return Array.isArray(res?.Response) ? res : { Success: true, Response: [] };\n  },"); open(p,"w").write(s)'
   npm ci
   npm run build
 
@@ -161,7 +164,13 @@ fi
 cat << 'INST' > "$STAGE_DIR/install-tns-update.sh"
 #!/usr/bin/env bash
 set -e
+BUILD_LOG="$HOME/update-tns-build-$(date +%Y%m%d-%H%M%S).log"
+exec > >(tee -a "$BUILD_LOG") 2>&1
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+INST_LOG="$HOME/install-tns-update-$(date +%Y%m%d-%H%M%S).log"
+exec > >(tee -a "$INST_LOG") 2>&1
+INST_LOG="$HOME/install-tns-update-$(date +%Y%m%d-%H%M%S).log"
+exec > >(tee -a "$INST_LOG") 2>&1
 
 TARGET_DIR=$(find "$HOME/.local/share/NINA/Plugins" -maxdepth 2 -type d -name "Touch-N-Stars" 2>/dev/null | head -n 1)
 [ -z "$TARGET_DIR" ] && TARGET_DIR="$HOME/.local/share/NINA/Plugins/3.0.0/Touch-N-Stars"
@@ -174,6 +183,8 @@ fi
 
 mkdir -p "$TARGET_DIR"
 cp -a "$DIR/payload/." "$TARGET_DIR/"
+sed -i "s#n=e?{path:e}:{}#n={path:e||\"$HOME\"}#" "$TARGET_DIR/app/assets/apiService-"*.js 2>/dev/null || true
+[ -f "$DIR/TNS-UPDATE-MANIFEST.txt" ] && cp -f "$DIR/TNS-UPDATE-MANIFEST.txt" "$TARGET_DIR/"
 
 echo "=========================================================="
 echo " EMPFEHLUNG: Bitte das System einmal komplett neu starten,"
@@ -193,3 +204,6 @@ echo "=== Packe Update-Archiv (.tar.xz) ==="
 tar -cJf "$OUT_FILE" -C /tmp tns-update-pkg
 rm -rf "$STAGE_DIR"
 ls -lh "$OUT_FILE"
+
+read -rp "Update jetzt auch direkt hier installieren? [J/n]: " DO_INST
+case "${DO_INST:-J}" in [jJyY]*) tar -xJf "$OUT_FILE" -C /tmp && /tmp/tns-update-pkg/install-tns-update.sh ;; esac

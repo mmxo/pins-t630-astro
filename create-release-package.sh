@@ -26,7 +26,7 @@ cp -f "$HOME/test-fits/"*.fits "$PKG_DIR/test-fits/" 2>/dev/null || true
 echo "[2/4] Sammle Skripte, Systemd-Dienste, udev-Regeln, Configs & Sternatlas-Caches ein ..."
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 for sc in setup-pins-astro.sh create-release-package.sh restart-astro.sh shutdown-astro.sh update-tns-package.sh check-versions.sh fix-network-hp630.sh prepare-test-fits.sh install-astro-udev.sh; do
-  for c in "$SCRIPT_DIR/$sc" "$HOME/$sc"; do [ -f "$c" ] && install -m 755 "$c" "$PKG_DIR/scripts/$sc" && break; done
+  for c in "$SCRIPT_DIR/$sc" "$HOME/$sc" "$HOME/pins-t630-astro/$sc" "$HOME/pins-t630-release/scripts/$sc"; do [ -f "$c" ] && install -m 755 "$c" "$PKG_DIR/scripts/$sc" && break; done
 done
 for svc in phd2.service x11vnc-phd2.service term-vnc.service pins.service indi-panel.service; do [ -f "/etc/systemd/system/$svc" ] && cp -f "/etc/systemd/system/$svc" "$PKG_DIR/systemd/"; done
 for r in /etc/udev/rules.d/99-astro-hardware.rules /lib/udev/rules.d/90-svbonyusb.rules /lib/udev/rules.d/99-svbonycam.rules /lib/udev/rules.d/99-asi.rules; do [ -f "$r" ] && cp -f "$r" "$PKG_DIR/udev/"; done
@@ -34,7 +34,12 @@ for r in /etc/udev/rules.d/99-astro-hardware.rules /lib/udev/rules.d/90-svbonyus
 cp -f "$HOME/.indi/"*.xml "$PKG_DIR/configs/" 2>/dev/null || true
 for cache_dir in TnsCache FramingAssistantCache; do [ -d "$HOME/.local/share/NINA/$cache_dir" ] && cp -a "$HOME/.local/share/NINA/$cache_dir" "$PKG_DIR/nina-cache/"; done
 for sc in "$PKG_DIR/scripts/"*.sh; do [ -f "$sc" ] && cp -f "$sc" "$PKG_DIR/$(basename "$sc")"; done
-install -m 755 "$HOME/backup-20261215/install-release-neo.sh" "$PKG_DIR/install-release.sh"
+for inst in "$HOME/backup-20261215/install-release-neo.sh" "$HOME/install-release-neo.sh" "$HOME/pins-t630-release/install-release.sh" "$SCRIPT_DIR/install-release.sh"; do
+  [ -f "$inst" ] && install -m 755 "$inst" "$PKG_DIR/install-release.sh" && break
+done
+[ -f "$PKG_DIR/install-release.sh" ] || { echo "FEHLER: install-release.sh Vorlage nicht gefunden!"; exit 1; }
+sed -i "/GRUB_CMDLINE_LINUX_DEFAULT=/d" "$PKG_DIR/install-release.sh"
+sed -i '/usermod -aG dialout/a grep -q "^GRUB_CMDLINE_LINUX_DEFAULT=" /etc/default/grub || echo "GRUB_CMDLINE_LINUX_DEFAULT=\"\"" | sudo tee -a /etc/default/grub >/dev/null\ngrep -q "usbcore.autosuspend=-1" /etc/default/grub || sudo sed -i "s|^GRUB_CMDLINE_LINUX_DEFAULT=\"|GRUB_CMDLINE_LINUX_DEFAULT=\"usbcore.autosuspend=-1 |" /etc/default/grub\ngrep -q "usbfs_memory_mb=" /etc/default/grub || sudo sed -i "s|^GRUB_CMDLINE_LINUX_DEFAULT=\"|GRUB_CMDLINE_LINUX_DEFAULT=\"usbcore.usbfs_memory_mb=128 |" /etc/default/grub' "$PKG_DIR/install-release.sh"
 echo "[3/4] Erzeuge RELEASE-MANIFEST.txt mit allen Versionen und Zeitstempeln ..."
 {
   echo "=== PINS / N.I.N.A. X86 RELEASE MANIFEST ==="

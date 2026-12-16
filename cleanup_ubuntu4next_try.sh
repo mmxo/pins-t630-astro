@@ -48,7 +48,7 @@ for item in "$HOME"/* "$HOME"/.[!.]* "$HOME"/..?*; do
   [ -e "$item" ] || [ -L "$item" ] || continue
   base="$(basename "$item")"
   case "$base" in
-    cleanup_*.sh|pins-t630-astro-release*.tar*|install-release-neo.sh|backup-20261215|install-astro-udev.sh|build-install-release-neo.sh|indi219-svb-fix.tar.gz|nina-phd2-fix.tar.gz|nina_phd2_fix.tar.gz|build-install-release-neo.sh|indi219-svb-fix.tar.gz|build-install-release-neo.sh|indi219-svb-fix.tar.gz|.ssh|.bashrc|.profile|.bash_logout|.sudo_as_admin_successful)
+    cleanup_*.sh|pins-t630-astro-release*.tar.gz|install-release-neo.sh|backup-20261215|install-astro-udev.sh|build-install-release-neo.sh|indi219-svb-fix.tar.gz|nina-phd2-fix.tar.gz|nina_phd2_fix.tar.gz|build-install-release-neo.sh|indi219-svb-fix.tar.gz|build-install-release-neo.sh|indi219-svb-fix.tar.gz|.ssh|.bashrc|.profile|.bash_logout|.sudo_as_admin_successful)
       continue
       ;;
     *)
