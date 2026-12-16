@@ -35,7 +35,6 @@ cp -f "$HOME/.indi/"*.xml "$PKG_DIR/configs/" 2>/dev/null || true
 for cache_dir in TnsCache FramingAssistantCache; do [ -d "$HOME/.local/share/NINA/$cache_dir" ] && cp -a "$HOME/.local/share/NINA/$cache_dir" "$PKG_DIR/nina-cache/"; done
 for sc in "$PKG_DIR/scripts/"*.sh; do [ -f "$sc" ] && cp -f "$sc" "$PKG_DIR/$(basename "$sc")"; done
 install -m 755 "$HOME/backup-20261215/install-release-neo.sh" "$PKG_DIR/install-release.sh"
-sed -i 's|s/\\(GRUB_CMDLINE_LINUX_DEFAULT="[^"]*\\)"/\\1 usbcore.usbfs_memory_mb=128"/|s|^GRUB_CMDLINE_LINUX_DEFAULT="|GRUB_CMDLINE_LINUX_DEFAULT="usbcore.usbfs_memory_mb=128 |' "$PKG_DIR/install-release.sh"
 echo "[3/4] Erzeuge RELEASE-MANIFEST.txt mit allen Versionen und Zeitstempeln ..."
 {
   echo "=== PINS / N.I.N.A. X86 RELEASE MANIFEST ==="
