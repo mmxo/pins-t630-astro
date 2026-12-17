@@ -650,6 +650,11 @@ def main() -> int:
     if os.geteuid() != 0:
         print("Bitte mit sudo starten, damit Dienst- und Portstatus vollständig lesbar sind.")
         return 2
+    nodtr = "/usr/local/lib/libmount_nodtr.so"
+    if os.path.exists(nodtr) and nodtr not in os.environ.get("LD_PRELOAD", ""):
+        env = os.environ.copy()
+        env["LD_PRELOAD"] = f"{nodtr}:{env.get('LD_PRELOAD', '')}".rstrip(":")
+        os.execve(sys.executable, [sys.executable, *sys.argv], env)
 
     print("PINS – Bestandsaufnahme und serielle Erkennung")
     print(f"Version: {SCRIPT_VERSION} | Stand: {SCRIPT_BUILD_DATE}")
