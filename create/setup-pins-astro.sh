@@ -175,28 +175,20 @@ P=$(printf "http%s" "s:"); H=$(printf "//github%s" ".com")
 if [ -d "$INDI_SRC/.git" ]; then
   git -C "$INDI_SRC" fetch --all --tags --prune
   git -C "$INDI_SRC" checkout -f v2.1.9
-  CCD_SIM_CPP="$INDI_SRC/drivers/ccd/ccd_simulator.cpp"
-  if [ -f "$CCD_SIM_CPP" ]; then
-    sed -i 's|DirectoryTP\[0\].fill("LOCATION", "Location", getenv("HOME"));|DirectoryTP[0].fill("LOCATION", "Location", (std::string(getenv("HOME")) + "/pins-t630-runtime/test-fits").c_str());|' "$CCD_SIM_CPP"
-    sed -i 's|DirectorySP\[INDI_ENABLED\].fill("INDI_ENABLED", "Enabled", ISS_OFF);|DirectorySP[INDI_ENABLED].fill("INDI_ENABLED", "Enabled", ISS_ON);|' "$CCD_SIM_CPP"
-    sed -i 's|DirectorySP\[INDI_DISABLED\].fill("INDI_DISABLED", "Disabled", ISS_ON);|DirectorySP[INDI_DISABLED].fill("INDI_DISABLED", "Disabled", ISS_OFF);|' "$CCD_SIM_CPP"
-    sed -i 's|"CCD X resolution", "%4.0f", 512, 8192, 512, 1280|"CCD X resolution", "%4.0f", 512, 8192, 512, 3008|' "$CCD_SIM_CPP"
-    sed -i 's|"CCD Y resolution", "%4.0f", 512, 8192, 512, 1024|"CCD Y resolution", "%4.0f", 512, 8192, 512, 3008|' "$CCD_SIM_CPP"
-    sed -i 's|"CCD X Pixel Size", "%4.2f", 1, 30, 5, 5.2|"CCD X Pixel Size", "%4.2f", 1, 30, 5, 3.76|' "$CCD_SIM_CPP"
-    sed -i 's|"CCD Y Pixel Size", "%4.2f", 1, 30, 5, 5.2|"CCD Y Pixel Size", "%4.2f", 1, 30, 5, 3.76|' "$CCD_SIM_CPP"
-    python3 -c 'import os; f=os.path.expanduser("~/pins-t630-create/src/pins-src/artifacts/src/indi/drivers/ccd/ccd_simulator.cpp"); t=open(f).read(); o="defineProperty(DirectorySP);"; n="defineProperty(DirectorySP);\n        if (DirectorySP[INDI_ENABLED].getState() == ISS_ON && m_AllFiles.empty())\n            watchDirectory();"; open(f,"w").write(t.replace(o,n,1)) if o in t and "m_AllFiles.empty()" not in t else None'
-    sed -i 's|DirectorySP\[INDI_ENABLED\].getState() == ISS_ON|watchDirectory()|' "$CCD_SIM_CPP"
-    python3 -c 'import os; f=os.path.expanduser("~/pins-t630-create/src/pins-src/artifacts/src/indi/drivers/ccd/ccd_simulator.cpp"); t=open(f).read(); t=t.replace("    DIR* dirp = opendir(DirectoryTP[0].getText());", "    m_AllFiles.clear();\n    DIR* dirp = opendir(DirectoryTP[0].getText());", 1); t=t.replace("    if (m_RemainingFiles.empty())\n        m_RemainingFiles = m_AllFiles;\n    const std::string filename = m_RemainingFiles[0];\n    m_RemainingFiles.pop_front();", "    static std::string lastFile;\n    std::string filename = m_AllFiles[0];\n    for (size_t i = 0; i < m_AllFiles.size(); i++) { if (m_AllFiles[i] > lastFile) { filename = m_AllFiles[i]; break; } }\n    lastFile = filename;", 1); open(f,"w").write(t)'
-    python3 -c 'import os; f=os.path.expanduser("~/pins-t630-create/src/pins-src/artifacts/src/indi/drivers/ccd/ccd_simulator.cpp"); t=open(f).read(); o="    if (fits_read_key_dbl(fptr, \"PIXSIZE1\", &pixel_size, comment, &status))\n    {\n        char error_status = {0};\n        fits_get_errstatus(status, error_status);\n        LOGF_WARN(\"Error reading file %s due to error %s\", filename.c_str(), error_status);\n        return false;\n    }"; n="    if (fits_read_key_dbl(fptr, \"PIXSIZE1\", &pixel_size, comment, &status))\n    {\n        status = 0;\n        pixel_size = 3.76;\n    }"; t=t.replace(o,n,1) if o in t else t; c="    closedir(dirp);"; cn="    closedir(dirp);\n    std::sort(m_AllFiles.begin(), m_AllFiles.end());"; t=t.replace(c,cn,1) if c in t and "std::sort(m_AllFiles.begin()" not in t.split("if (m_AllFiles.empty())") else t; open(f,"w").write(t)'
-  fi
+  [ -f "$SCRIPT_DIR/patches/patch-ccd-simulator.py" ] && python3 "$SCRIPT_DIR/patches/patch-ccd-simulator.py"
   rm -rf "$INDI_SRC/build"
   cmake -S "$INDI_SRC" -B "$INDI_SRC/build" -G Ninja -DCMAKE_INSTALL_PREFIX=/usr/local -DCMAKE_BUILD_TYPE=Release
   cmake --build "$INDI_SRC/build" -j"$(nproc)"
   sudo cmake --install "$INDI_SRC/build"
+  [ -f /usr/bin/indi_simulator_ccd ] && sudo cp -f /usr/local/bin/indi_simulator_ccd /usr/bin/indi_simulator_ccd
   sudo ln -sf /usr/local/bin/indi_lx200generic /usr/local/bin/indi_lx200_OnStep
-  find "$HOME/pins" "$CREATE_DIR/src/pins-src" -name "libSVBCameraSDK.so*" -o -name "libASICamera2.so*" 2>/dev/null | xargs -r sudo cp -af -t /usr/local/lib/
-  sudo ln -sf "$(ls /usr/local/lib/libSVBCameraSDK.so.* 2>/dev/null | head -n 1)" /usr/local/lib/libSVBCameraSDK.so 2>/dev/null || true
-sudo ldconfig
+  ASI_X64=$(find "$HOME/pins" "$CREATE_DIR/src/pins-src" -path "*x64*" -name "libASICamera2.so*" 2>/dev/null | head -n 1)
+  [ -n "$ASI_X64" ] && sudo cp -f "$ASI_X64" /usr/local/lib/libASICamera2.so
+  if [ -f "$SCRIPT_DIR/sdk/svbony/libSVBCameraSDK.so" ]; then
+    sudo rm -f /usr/local/lib/libSVBCameraSDK.so*
+    sudo install -m 755 "$SCRIPT_DIR/sdk/svbony/libSVBCameraSDK.so" /usr/local/lib/libSVBCameraSDK.so
+  fi
+  sudo ldconfig
 fi
 
 echo "=== 8. indiserver DTR-Wrapper, Runtime-Ordner & Web-Panel ==="
