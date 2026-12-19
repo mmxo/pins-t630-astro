@@ -177,6 +177,9 @@ if [ -d "$INDI_SRC/.git" ]; then
   git -C "$INDI_SRC" fetch --all --tags --prune
   git -C "$INDI_SRC" checkout -f v2.1.9
   [ -f "$SCRIPT_DIR/patches/patch-ccd-simulator.py" ] && python3 "$SCRIPT_DIR/patches/patch-ccd-simulator.py"
+  if dpkg -s libxisf-dev libxisf0 >/dev/null 2>&1; then
+    sudo apt-get remove -y libxisf-dev libxisf0
+  fi
   rm -rf "$INDI_SRC/build"
   sed -i -E 's/^[[:space:]]*find_package\(LibXISF\)/# &/' "$INDI_SRC/libs/indibase/CMakeLists.txt"
   sed -i -E 's/OPTION\(INDI_BUILD_XISF .* ON\)/OPTION(INDI_BUILD_XISF "Build XISF support" OFF)/' "$INDI_SRC/CMakeLists.txt"
