@@ -12,9 +12,9 @@ if [ ! -d "$CREATE_DIR/systemd" ] || [ ! -f "$RUNTIME_DIR/update-tns-package.sh"
   GH=$(printf "%s://%s.%s/%s" "https" "github" "com" "mmxo/pins-t630-astro.git")
   rm -rf /tmp/pins-repo-boot
   git clone --depth 1 "$GH" /tmp/pins-repo-boot
-  cp -rn /tmp/pins-repo-boot/create/. "$CREATE_DIR/" 2>/dev/null || true
-  cp -rf /tmp/pins-repo-boot/runtime/. "$RUNTIME_DIR/"
-  cp -rf /tmp/pins-repo-boot/install/. "$INSTALL_DIR/"
+  cp -rn /tmp/pins-repo-boot/pins-t630-create/. "$CREATE_DIR/" 2>/dev/null || true
+  cp -rf /tmp/pins-repo-boot/pins-t630-runtime/. "$RUNTIME_DIR/"
+  cp -rf /tmp/pins-repo-boot/pins-t630-install/. "$INSTALL_DIR/"
   chmod +x "$CREATE_DIR/"*.sh "$RUNTIME_DIR/"*.sh "$RUNTIME_DIR/"*.py "$INSTALL_DIR/"*.sh 2>/dev/null || true
   rm -rf /tmp/pins-repo-boot
 fi
@@ -215,8 +215,8 @@ cp -f "$RUNTIME_SRC/"*.sh "$RUNTIME_SRC/"*.py "$RUNTIME_DIR/" 2>/dev/null || tru
 chmod +x "$RUNTIME_DIR/"*.sh "$RUNTIME_DIR/"*.py 2>/dev/null || true
 cp -rf "$RUNTIME_SRC/test-fits/"*.fits "$RUNTIME_DIR/test-fits/" 2>/dev/null || true
 [ -x "$RUNTIME_DIR/prepare-test-fits.sh" ] && "$RUNTIME_DIR/prepare-test-fits.sh" || true
-[ -f "$SCRIPT_DIR/../install/install-release.sh" ] && install -m 755 "$SCRIPT_DIR/../install/install-release.sh" "$INSTALL_DIR/install-release.sh"
-[ -f "$SCRIPT_DIR/../install/cleanup_ubuntu4next_try.sh" ] && install -m 755 "$SCRIPT_DIR/../install/cleanup_ubuntu4next_try.sh" "$INSTALL_DIR/cleanup_ubuntu4next_try.sh"
+[ -f "$SCRIPT_DIR/../pins-t630-install/install-release.sh" ] && install -m 755 "$SCRIPT_DIR/../pins-t630-install/install-release.sh" "$INSTALL_DIR/install-release.sh"
+[ -f "$SCRIPT_DIR/../pins-t630-install/cleanup_ubuntu4next_try.sh" ] && install -m 755 "$SCRIPT_DIR/../pins-t630-install/cleanup_ubuntu4next_try.sh" "$INSTALL_DIR/cleanup_ubuntu4next_try.sh"
 printf 'export PATH="$HOME/pins-t630-runtime:$PATH"\n' | sudo tee /etc/profile.d/pins-runtime.sh >/dev/null
 
 mkdir -p "$HOME/.indi" "$HOME/.config" "$HOME/Documents"
