@@ -44,7 +44,7 @@ Diese Datei dokumentiert den geprüften, archivierten Endstand (`v1.0-stable`) u
 - `PROMPT_TEMPLATE.md`: URL-freie Start-Preamble für neue KI-Threads.
 - `create-release-package.sh`: Erstellt ein portables Release-Archiv (`.tar.gz`) inkl. `RELEASE-MANIFEST.txt` aus dem laufenden System.
 - `update-tns-package.sh`: Baut Touch 'N' Stars WebApp + C#-Plugin aus den offiziellen Upstream-Repos inkl. Build-/Install-Logs (`~/update-tns-build-*.log`) und x64-Patches.
-- `install-astro-udev.sh`: Erkennt Montierung (`/dev/mount`) und Focusser (`/dev/focusser`) interaktiv am jeweiligen Zielrechner (h97 / HP t630) und schreibt `99-astro-hardware.rules`.
+- `create-udev-manual.sh`: Erkennt Montierung (`/dev/mount`) und Focusser (`/dev/focusser`) interaktiv am jeweiligen Zielrechner (h97 / HP t630) und schreibt `99-astro-hardware.rules`.
 - `cleanup_ubuntu4next_try.sh`: Bereinigt Test-Installationen für einen sauberen Neuversuch unter Erhalt gesicherter Release-Archive und Hilfsskripte.
 - `fix-network-hp630.sh` / `check-versions.sh` / `shutdown-astro.sh`: Netzwerk-Reparatur nach SSD-Umzug auf den HP t630, Versionsprüfung und sauberes Herunterfahren.
 
@@ -65,7 +65,7 @@ Diese Datei dokumentiert den geprüften, archivierten Endstand (`v1.0-stable`) u
 
 - **Release-Builder & GRUB-Fix (`create-release-package.sh` / `install-release.sh`):**
   - **GRUB-Parameter (`/etc/default/grub`):** Ersetzt `GRUB_CMDLINE_LINUX_DEFAULT` zeilenbasiert mit `usbcore.autosuspend=-1 usbcore.usbfs_memory_mb=128` und vermeidet Backquote-/Quote-Syntaxfehler (`Exit=2`) bei leerem `GRUB_CMDLINE_LINUX_DEFAULT=""` auf frischen Ubuntu-Server-24.04-Installationen.
-  - **Portabler Paketbau:** Sucht `install-release.sh` und `install-astro-udev.sh` über mehrere Fallback-Pfade (`~/pins-t630-astro/`, `~/pins-t630-release/`, `~/backup-20261215/`, `$HOME`), sodass das Paket auf jeder SSD/Zielmaschine gebaut werden kann.
+  - **Portabler Paketbau:** Sucht `install-release.sh` und `create-udev-manual.sh` über mehrere Fallback-Pfade (`~/pins-t630-astro/`, `~/pins-t630-release/`, `~/backup-20261215/`, `$HOME`), sodass das Paket auf jeder SSD/Zielmaschine gebaut werden kann.
 
 - **N.I.N.A.-Profil & Bedienung:**
   - **PHD2-Kamera (`*.profile`):** `<PHD2Camera>` auf `ZWO ASI120MM Mini` gesetzt (vermeidet die kosmetische `Failed to set camera`-Warnung beim Verbinden von PHD2).
@@ -74,4 +74,4 @@ Diese Datei dokumentiert den geprüften, archivierten Endstand (`v1.0-stable`) u
 ## 4. Saubere 3-Ordner-Lebenszyklus-Struktur (`create/`, `install/`, `runtime/`)
 - **`$HOME/pins-t630-create/` (`create/`):** Build-Umgebung (`setup-pins-astro.sh`, Quell-Checkouts unter `src/`, `configs/`, `patches/`, `systemd/`, `udev/`).
 - **`$HOME/pins-t630-install/` (`install/`):** Release-Staging (`pins-t630-astro-release-*.tar.gz`, `install-release.sh`, `cleanup_ubuntu4next_try.sh`, `RELEASE-MANIFEST.txt`).
-- **`$HOME/pins-t630-runtime/` (`runtime/`):** Alle Betriebsskripte (`restart-astro.sh`, `shutdown-astro.sh`, `astro_maintenance.py`, `update-tns-package.sh`, `create-release-package.sh`, `check-versions.sh`, `fix-network-hp630.sh`, `prepare-test-fits.sh`), `test-fits/` sowie `logs/` – per `/etc/profile.d/pins-runtime.sh` systemweit im `$PATH`.
+- **`$HOME/pins-t630-runtime/` (`runtime/`):** Alle Betriebsskripte (`restart-astro.sh`, `shutdown-astro.sh`, `create-udev-auto.py`, `update-tns-package.sh`, `create-release-package.sh`, `check-versions.sh`, `fix-network-hp630.sh`, `prepare-test-fits.sh`), `test-fits/` sowie `logs/` – per `/etc/profile.d/pins-runtime.sh` systemweit im `$PATH`.

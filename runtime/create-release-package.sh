@@ -25,7 +25,7 @@ cp -a /usr/lib/x86_64-linux-gnu/libindi*.so.2* "$PKG_DIR/bins/usr-local-lib/" 2>
 cp -f "$HOME/test-fits/"*.fits "$PKG_DIR/test-fits/" 2>/dev/null || true
 echo "[2/4] Sammle Skripte, Systemd-Dienste, udev-Regeln, Configs & Sternatlas-Caches ein ..."
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-for sc in setup-pins-astro.sh create-release-package.sh restart-astro.sh shutdown-astro.sh update-tns-package.sh check-versions.sh fix-network-hp630.sh prepare-test-fits.sh install-astro-udev.sh; do
+for sc in setup-pins-astro.sh create-release-package.sh restart-astro.sh shutdown-astro.sh update-tns-package.sh check-versions.sh fix-network-hp630.sh prepare-test-fits.sh create-udev-manual.sh; do
   for c in "$SCRIPT_DIR/$sc" "$HOME/$sc" "$HOME/pins-t630-astro/$sc" "$HOME/pins-t630-release/scripts/$sc"; do [ -f "$c" ] && install -m 755 "$c" "$PKG_DIR/scripts/$sc" && break; done
 done
 for svc in phd2.service x11vnc-phd2.service term-vnc.service pins.service indi-panel.service; do [ -f "/etc/systemd/system/$svc" ] && cp -f "/etc/systemd/system/$svc" "$PKG_DIR/systemd/"; done
