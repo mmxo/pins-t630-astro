@@ -327,14 +327,15 @@ dotnet build "$NINA_PLUG_SRC/ninaAPI/ninaAPI/ninaAPI.csproj" -c Release
 [ ! -d "$TNS_SRC/Touch-N-Stars/.git" ] && git clone "${P}${H}/Touch-N-Stars/Touch-N-Stars.git" "$TNS_SRC/Touch-N-Stars"
 cd "$TNS_SRC/Touch-N-Stars"
 git fetch --tags && git checkout -f 6.7.3-stable
-python3 - << 'pv = "src/plugins/vnc-remote/views/vnc-remote.vue"
+python3 - << 'PATCH'
+pv = "src/plugins/vnc-remote/views/vnc-remote.vue"
 tv = open(pv).read().replace("'6080'", "'5901'"); open(pv, "w").write(tv)
 pg = "src/components/guider/PHD2/Phd2GuiderLayout.vue"
 tg = open(pg).read().replace("bottom: '0', // Go all the way to bottom", "bottom: statusBarStore.activePanel ? 'calc(var(--above-statusbar) + 21rem)' : 'var(--above-statusbar)',")
 if "useStatusBarStore" not in tg:
     tg = tg.replace("import { useSettingsStore } from '@/store/settingsStore';", "import { useSettingsStore } from '@/store/settingsStore';\nimport { useStatusBarStore } from '@/store/statusBarStore';\nconst statusBarStore = useStatusBarStore();")
 open(pg, "w").write(tg)
-PATCH'
+PATCH
 for f in ["src/services/apiPinsService.js", "src/services/api/core.js", "src/services/websocketMountControl.js"]:
     t = open(f).read().replace("settingsStore.connection.port", "5000")
     open(f, "w").write(t)
