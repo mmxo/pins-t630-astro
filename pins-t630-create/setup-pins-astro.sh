@@ -177,12 +177,12 @@ if [ -d "$INDI_SRC/.git" ]; then
   git -C "$INDI_SRC" fetch --all --tags --prune
   git -C "$INDI_SRC" checkout -f v2.1.9
   [ -f "$SCRIPT_DIR/patches/patch-ccd-simulator.py" ] && python3 "$SCRIPT_DIR/patches/patch-ccd-simulator.py"
-  if dpkg -s libxisf-dev libxisf0 >/dev/null 2>&1; then
-    sudo apt-get remove -y libxisf-dev libxisf0
-  fi
+  for pkg in libxisf-dev libxisf0; do
+    if dpkg -s "$pkg" >/dev/null 2>&1; then
+      sudo apt-get purge -y "$pkg"
+    fi
+  done
   rm -rf "$INDI_SRC/build"
-  sed -i -E 's/^[[:space:]]*find_package\(LibXISF\)/# &/' "$INDI_SRC/libs/indibase/CMakeLists.txt"
-  sed -i -E 's/OPTION\(INDI_BUILD_XISF .* ON\)/OPTION(INDI_BUILD_XISF "Build XISF support" OFF)/' "$INDI_SRC/CMakeLists.txt"
   cmake -S "$INDI_SRC" -B "$INDI_SRC/build" -G Ninja -DCMAKE_INSTALL_PREFIX=/usr/local -DCMAKE_BUILD_TYPE=Release -DINDI_BUILD_XISF=OFF -DCMAKE_DISABLE_FIND_PACKAGE_LibXISF=TRUE
   cmake --build "$INDI_SRC/build" -j"$(nproc)"
   sudo cmake --install "$INDI_SRC/build"
