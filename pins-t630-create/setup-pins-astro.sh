@@ -178,6 +178,7 @@ if [ -d "$INDI_SRC/.git" ]; then
   git -C "$INDI_SRC" checkout -f v2.1.9
   [ -f "$SCRIPT_DIR/patches/patch-ccd-simulator.py" ] && python3 "$SCRIPT_DIR/patches/patch-ccd-simulator.py"
   rm -rf "$INDI_SRC/build"
+  sed -i 's/^find_package(LibXISF)/# &/' "$INDI_SRC/libs/indibase/CMakeLists.txt"
   cmake -S "$INDI_SRC" -B "$INDI_SRC/build" -G Ninja -DCMAKE_INSTALL_PREFIX=/usr/local -DCMAKE_BUILD_TYPE=Release
   cmake --build "$INDI_SRC/build" -j"$(nproc)"
   sudo cmake --install "$INDI_SRC/build"
