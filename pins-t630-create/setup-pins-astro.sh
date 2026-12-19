@@ -130,7 +130,7 @@ rm -rf /tmp/opencvsharp-src /tmp/build-ocs
 P=$(printf 'http%s' 's:')
 H=$(printf '//github%s' '.com')
 git clone --depth 1 --branch "${OCS_VER}" "${P}${H}/shimat/opencvsharp.git" /tmp/opencvsharp-src || { rm -rf /tmp/opencvsharp-src && git clone --depth 1 "${P}${H}/shimat/opencvsharp.git" /tmp/opencvsharp-src; }
-cmake -S /tmp/opencvsharp-src/src -B /tmp/build-ocs -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake -S /tmp/opencvsharp-src/src -B /tmp/build-ocs -G Ninja -DCMAKE_BUILD_TYPE=Release -DINDI_BUILD_XISF=OFF
 cmake --build /tmp/build-ocs -j"$(nproc)"
 cp -f /tmp/build-ocs/OpenCvSharpExtern/libOpenCvSharpExtern.so "$HOME/pins/OpenCvSharpExtern.so"
 mkdir -p "$HOME/pins/External/linux-x64"
