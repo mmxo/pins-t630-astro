@@ -70,3 +70,8 @@ Diese Datei dokumentiert den geprüften, archivierten Endstand (`v1.0-stable`) u
 - **N.I.N.A.-Profil & Bedienung:**
   - **PHD2-Kamera (`*.profile`):** `<PHD2Camera>` auf `ZWO ASI120MM Mini` gesetzt (vermeidet die kosmetische `Failed to set camera`-Warnung beim Verbinden von PHD2).
   - **Framing-Assistent:** Ohne lokalen Karten-Cache (`FramingAssistantCache`) den Schalter *„Use PINS cache“* deaktivieren, damit Himmelsbilder online geladen werden; mit kopiertem Offline-Cache funktioniert es auch im reinen Hotspot-Betrieb ohne Internet.
+
+## 4. Saubere 3-Ordner-Lebenszyklus-Struktur (`create/`, `install/`, `runtime/`)
+- **`$HOME/pins-t630-create/` (`create/`):** Build-Umgebung (`setup-pins-astro.sh`, Quell-Checkouts unter `src/`, `configs/`, `patches/`, `systemd/`, `udev/`).
+- **`$HOME/pins-t630-install/` (`install/`):** Release-Staging (`pins-t630-astro-release-*.tar.gz`, `install-release.sh`, `cleanup_ubuntu4next_try.sh`, `RELEASE-MANIFEST.txt`).
+- **`$HOME/pins-t630-runtime/` (`runtime/`):** Alle Betriebsskripte (`restart-astro.sh`, `shutdown-astro.sh`, `astro_maintenance.py`, `update-tns-package.sh`, `create-release-package.sh`, `check-versions.sh`, `fix-network-hp630.sh`, `prepare-test-fits.sh`), `test-fits/` sowie `logs/` – per `/etc/profile.d/pins-runtime.sh` systemweit im `$PATH`.
