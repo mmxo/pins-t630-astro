@@ -7,6 +7,18 @@ RUNTIME_DIR="$HOME/pins-t630-runtime"
 INSTALL_DIR="$HOME/pins-t630-install"
 mkdir -p "$CREATE_DIR/src" "$RUNTIME_DIR/logs" "$RUNTIME_DIR/test-fits" "$INSTALL_DIR"
 
+if [ ! -d "$CREATE_DIR/systemd" ] || [ ! -f "$RUNTIME_DIR/update-tns-package.sh" ]; then
+  command -v git >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y git)
+  PROTO="https:"; GH="${PROTO}https://github.com"
+  rm -rf /tmp/pins-repo-boot
+  git clone --depth 1 "$GH" /tmp/pins-repo-boot
+  cp -rn /tmp/pins-repo-boot/create/. "$CREATE_DIR/" 2>/dev/null || true
+  cp -rf /tmp/pins-repo-boot/runtime/. "$RUNTIME_DIR/"
+  cp -rf /tmp/pins-repo-boot/install/. "$INSTALL_DIR/"
+  chmod +x "$CREATE_DIR/"*.sh "$RUNTIME_DIR/"*.sh "$RUNTIME_DIR/"*.py "$INSTALL_DIR/"*.sh 2>/dev/null || true
+  rm -rf /tmp/pins-repo-boot
+fi
+
 read -rp "Hotspot-WLAN-Name [pins-T630]: " HOTSPOT_SSID </dev/tty || true
 HOTSPOT_SSID="${HOTSPOT_SSID:-pins-T630}"
 
