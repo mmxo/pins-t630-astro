@@ -335,7 +335,6 @@ tg = open(pg).read().replace("bottom: '0', // Go all the way to bottom", "bottom
 if "useStatusBarStore" not in tg:
     tg = tg.replace("import { useSettingsStore } from '@/store/settingsStore';", "import { useSettingsStore } from '@/store/settingsStore';\nimport { useStatusBarStore } from '@/store/statusBarStore';\nconst statusBarStore = useStatusBarStore();")
 open(pg, "w").write(tg)
-PATCH
 for f in ["src/services/apiPinsService.js", "src/services/api/core.js", "src/services/websocketMountControl.js"]:
     t = open(f).read().replace("settingsStore.connection.port", "5000")
     open(f, "w").write(t)
