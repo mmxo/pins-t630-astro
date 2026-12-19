@@ -100,6 +100,8 @@ done
 if [ -f "$SCRIPT_DIR/sdk/svbony/libSVBCameraSDK.so" ]; then
   sudo install -m 755 "$SCRIPT_DIR/sdk/svbony/libSVBCameraSDK.so" /usr/local/lib/libSVBCameraSDK.so
   install -m 755 "$SCRIPT_DIR/sdk/svbony/libSVBCameraSDK.so" "$HOME/pins/libSVBCameraSDK.so"
+  mkdir -p "$HOME/pins/External/linux-x64"
+  install -m 755 "$SCRIPT_DIR/sdk/svbony/libSVBCameraSDK.so" "$HOME/pins/External/linux-x64/libSVBCameraSDK.so"
 fi
 sudo udevadm control --reload-rules && sudo udevadm trigger
 
@@ -118,6 +120,7 @@ SDK_VER=$(dotnet --list-sdks | awk '/^10\./ {print $1; exit}')
 dotnet restore NINA/NINA.csproj -r linux-x64
 dotnet build NINA/NINA.csproj -c Release -r linux-x64 --no-restore
 dotnet publish NINA/NINA.csproj -c Release -r linux-x64 --no-build -o "$HOME/pins"
+find "$HOME/.nuget/packages" "$CREATE_DIR/src/pins-src" -path "*/linux-x64/native/*.so" -exec cp -af {} "$HOME/pins/" \;
 dotnet build NINA.INDI/NINA.INDI.csproj -c Release -o "$HOME/pins/"
 [ -d "$HOME/.local/share/NINA/Plugins" ] && find "$HOME/.local/share/NINA/Plugins" -name "NINA.INDI.dll" -exec cp -f "$HOME/pins/NINA.INDI.dll" {} \;
 
@@ -276,7 +279,7 @@ echo "$USER ALL=(ALL) NOPASSWD: /sbin/shutdown, /sbin/reboot, /sbin/poweroff, /u
 sudo chmod 0440 /etc/sudoers.d/pins-power
 sudo mkdir -p /usr/share/phd2
 [ ! -s /usr/share/phd2/PHD2GuideHelp.zip ] && python3 -c 'import zipfile; z=zipfile.ZipFile("/tmp/PHD2GuideHelp.zip","w"); z.writestr("PHD2GuideHelp.hhp","[OPTIONS]\nTitle=PHD2 Help\n"); z.close()' && sudo mv -f /tmp/PHD2GuideHelp.zip /usr/share/phd2/PHD2GuideHelp.zip
-sudo sed -e "s/^User=.*/User=$USER/" -e "s|-passwd [^ ]*|-passwd ${VNC_PASS:-1234}|g" "$SCRIPT_DIR/systemd/term-vnc.service" | sudo tee /etc/systemd/system/term-vnc.service > /dev/null
+sudo sed -e "s/^User=.*/User=$USER/" -e "/^User=/a WorkingDirectory=$HOME/pins-t630-runtime" -e "s|-passwd [^ ]*|-passwd ${VNC_PASS:-1234}|g" "$SCRIPT_DIR/systemd/term-vnc.service" | sudo tee /etc/systemd/system/term-vnc.service > /dev/null
 cat << PINS | sudo tee /etc/systemd/system/pins.service > /dev/null
 [Unit]
 Description=PINS / N.I.N.A. Core Service
@@ -324,7 +327,14 @@ dotnet build "$NINA_PLUG_SRC/ninaAPI/ninaAPI/ninaAPI.csproj" -c Release
 [ ! -d "$TNS_SRC/Touch-N-Stars/.git" ] && git clone "${P}${H}/Touch-N-Stars/Touch-N-Stars.git" "$TNS_SRC/Touch-N-Stars"
 cd "$TNS_SRC/Touch-N-Stars"
 git fetch --tags && git checkout -f 6.7.3-stable
-python3 - << 'PATCH'
+python3 - << 'pv = "src/plugins/vnc-remote/views/vnc-remote.vue"
+tv = open(pv).read().replace("'6080'", "'5901'"); open(pv, "w").write(tv)
+pg = "src/components/guider/PHD2/Phd2GuiderLayout.vue"
+tg = open(pg).read().replace("bottom: '0', // Go all the way to bottom", "bottom: statusBarStore.activePanel ? 'calc(var(--above-statusbar) + 21rem)' : 'var(--above-statusbar)',")
+if "useStatusBarStore" not in tg:
+    tg = tg.replace("import { useSettingsStore } from '@/store/settingsStore';", "import { useSettingsStore } from '@/store/settingsStore';\nimport { useStatusBarStore } from '@/store/statusBarStore';\nconst statusBarStore = useStatusBarStore();")
+open(pg, "w").write(tg)
+PATCH'
 for f in ["src/services/apiPinsService.js", "src/services/api/core.js", "src/services/websocketMountControl.js"]:
     t = open(f).read().replace("settingsStore.connection.port", "5000")
     open(f, "w").write(t)
