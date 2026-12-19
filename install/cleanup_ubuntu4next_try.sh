@@ -15,40 +15,35 @@ sudo systemctl daemon-reload
 # 2. Laufende Restprozesse beenden
 sudo pkill -9 -f "NINA|indiserver|indi_|phd2|x11vnc|Xvfb|indi-web-panel" 2>/dev/null || true
 
-# 3. Systemweite Astro-Dateien, Bibliotheken und udev-Regeln entfernen
-sudo rm -rf /opt/astap /usr/share/astap /usr/share/phd2
-sudo rm -f /usr/local/bin/indi-web-panel.py /usr/local/bin/astap_cli /usr/local/bin/phd2 /usr/local/bin/onstep-pty-bridge.py
-sudo rm -f /usr/local/lib/libindi* /usr/local/lib/libSVB* /usr/local/lib/libASICamera* /usr/local/lib/libQHY* /usr/local/lib/libXISF* /usr/local/lib/libnova* /usr/local/lib/libsofa*
-sudo rm -f /etc/udev/rules.d/99-astro* /etc/udev/rules.d/90-ckusb* /lib/udev/rules.d/90-svbony* /lib/udev/rules.d/99-svbony*
-sudo rm -f /etc/apt/preferences.d/*astro* /etc/apt/preferences.d/*pins* /etc/apt/preferences.d/*indi*
+# 3. Systemweite Astro-Dateien, INDI 2.1.9, Bibliotheken & udev-Regeln entfernen
+sudo rm -rf /opt/astap /usr/share/astap /usr/share/phd2 /usr/local/share/indi
+sudo rm -f /usr/local/bin/indiserver* /usr/local/bin/indi_* /usr/local/bin/indi-web-panel.py /usr/local/bin/astap_cli /usr/local/bin/phd2
+sudo rm -f /usr/local/lib/libindi* /usr/local/lib/libmount_nodtr.so /usr/local/lib/libSVB* /usr/local/lib/libASICamera* /usr/local/lib/libQHY* /usr/local/lib/libXISF* /usr/local/lib/libnova* /usr/local/lib/libsofa*
+sudo rm -f /etc/udev/rules.d/99-astro* /etc/udev/rules.d/90-svbony* /etc/udev/rules.d/99-svbony* /etc/udev/rules.d/99-asi*
+sudo rm -f /etc/profile.d/pins-runtime.sh /etc/sudoers.d/pins-power /etc/needrestart/conf.d/99-no-auto-restart.conf
 
-# 4. indiserver-Wrapper zuruecksetzen
-if [ -f /usr/bin/indiserver.bin ]; then
-  sudo rm -f /usr/bin/indiserver
-  sudo mv -f /usr/bin/indiserver.bin /usr/bin/indiserver
-fi
-
-# 5. Hotspot-Profil entfernen (LAN bleibt unberuehrt)
+# 4. Hotspot-Profil entfernen (LAN bleibt unberuehrt)
 HOTSPOT_CON=$(nmcli -t -f NAME,TYPE con show 2>/dev/null | awk -F: '$2=="802-11-wireless" {print $1}' | grep -iE "pins|astro" || true)
 for con in $HOTSPOT_CON; do
   sudo nmcli con delete "$con" 2>/dev/null || true
 done
 
-# 6. Astro-APT-Pakete entfernen
-sudo apt-mark unhold indi-bin libindi* 2>/dev/null || true
-sudo apt-get purge -y indi-bin 'libindi*' x11vnc xvfb xterm fluxbox openbox samba 2>/dev/null || true
+# 5. Astro-APT-Pakete entfernen
+sudo apt-mark unhold pins indi-bin 'libindi*' 2>/dev/null || true
+sudo apt-get purge -y pins indi-bin 'libindi*' x11vnc xvfb xterm matchbox-window-manager samba 2>/dev/null || true
 sudo apt-get autoremove -y 2>/dev/null || true
 
 sudo ldconfig
 sudo udevadm control --reload-rules && sudo udevadm trigger
 
-# 7. Komplettes /home/hase aufraeumen (inkl. aller .sonstwas Dateien/Ordner)
+# 6. Build-Checkouts in pins-t630-create/src leeren, aber setup-pins-astro.sh & Install-Pakete behalten
+rm -rf "$HOME/pins-t630-create/src"
 cd "$HOME"
 for item in "$HOME"/* "$HOME"/.[!.]* "$HOME"/..?*; do
   [ -e "$item" ] || [ -L "$item" ] || continue
   base="$(basename "$item")"
   case "$base" in
-    cleanup_*.sh|pins-t630-astro-release*.tar.gz|install-release-neo.sh|backup-20261215|install-astro-udev.sh|build-install-release-neo.sh|indi219-svb-fix.tar.gz|nina-phd2-fix.tar.gz|nina_phd2_fix.tar.gz|build-install-release-neo.sh|indi219-svb-fix.tar.gz|build-install-release-neo.sh|indi219-svb-fix.tar.gz|.ssh|.bashrc|.profile|.bash_logout|.sudo_as_admin_successful)
+    pins-t630-create|pins-t630-install|pins-t630-astro|.ssh|.bashrc|.profile|.bash_logout|.sudo_as_admin_successful)
       continue
       ;;
     *)
@@ -60,5 +55,5 @@ done
 cp -f /etc/skel/.bashrc /etc/skel/.profile /etc/skel/.bash_logout "$HOME" 2>/dev/null || true
 stty sane 2>/dev/null || true
 
-echo "=== Bereinigung abgeschlossen. Inhalt von $HOME (inkl. versteckter Dateien): ==="
+echo "=== Bereinigung abgeschlossen. Inhalt von $HOME: ==="
 ls -la "$HOME"
