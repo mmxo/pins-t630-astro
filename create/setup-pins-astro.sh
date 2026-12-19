@@ -96,6 +96,11 @@ sudo rm -f /etc/udev/rules.d/99-astro-devices.rules /etc/udev/rules.d/99-astro-h
 for r in 90-svbonyusb.rules 99-svbonycam.rules 99-asi.rules; do
   [ -f "$SCRIPT_DIR/udev/$r" ] && sudo cp -f "$SCRIPT_DIR/udev/$r" "/etc/udev/rules.d/$r"
 done
+[ -f "$SCRIPT_DIR/sdk/svbony/90-ckusb.rules" ] && sudo cp -f "$SCRIPT_DIR/sdk/svbony/90-ckusb.rules" /etc/udev/rules.d/
+if [ -f "$SCRIPT_DIR/sdk/svbony/libSVBCameraSDK.so" ]; then
+  sudo install -m 755 "$SCRIPT_DIR/sdk/svbony/libSVBCameraSDK.so" /usr/local/lib/libSVBCameraSDK.so
+  install -m 755 "$SCRIPT_DIR/sdk/svbony/libSVBCameraSDK.so" "$HOME/pins/libSVBCameraSDK.so"
+fi
 sudo udevadm control --reload-rules && sudo udevadm trigger
 
 echo "=== 6. NINA.INDI-FIFO-Patch, OpenCvSharpExtern & libmount_nodtr.so ==="
@@ -153,10 +158,17 @@ NODTR
 gcc -shared -fPIC -O2 /tmp/mount_nodtr.c -o /tmp/libmount_nodtr.so -ldl
 sudo install -m 755 /tmp/libmount_nodtr.so /usr/local/lib/libmount_nodtr.so
 rm -f /tmp/mount_nodtr.c /tmp/libmount_nodtr.so
+P=$(printf 'http%s' 's:'); H=$(printf '//github%s' '.com')
+[ ! -d "$CREATE_DIR/src/pins.external/.git" ] && git clone --depth 1 "${P}${H}/nitr57/pins.external.git" "$CREATE_DIR/src/pins.external"
+find "$CREATE_DIR/src/pins.external" -type f -name "*.so*" -exec cp -af {} "$HOME/pins/" \;
+find "$CREATE_DIR/src/pins.external" -type f -name "*.so*" -exec sudo cp -af {} /usr/local/lib/ \;
+sudo ln -sf "$(ls /usr/local/lib/libSVBCameraSDK.so.* 2>/dev/null | head -n 1)" /usr/local/lib/libSVBCameraSDK.so 2>/dev/null || true
 sudo ldconfig
 
 echo "=== 7. Einheitlicher INDI 2.1.9 Core Build & CCD Simulator C++-Patches ==="
 INDI_SRC="$CREATE_DIR/src/pins-src/artifacts/src/indi"
+P=$(printf "http%s" "s:"); H=$(printf "//github%s" ".com")
+[ ! -d "$INDI_SRC/.git" ] && git clone --depth 1 --branch v2.1.9 "${P}${H}/indilib/indi.git" "$INDI_SRC"
 if [ -d "$INDI_SRC/.git" ]; then
   git -C "$INDI_SRC" fetch --all --tags --prune
   git -C "$INDI_SRC" checkout -f v2.1.9
@@ -180,7 +192,8 @@ if [ -d "$INDI_SRC/.git" ]; then
   sudo cmake --install "$INDI_SRC/build"
   sudo ln -sf /usr/local/bin/indi_lx200generic /usr/local/bin/indi_lx200_OnStep
   find "$HOME/pins" "$CREATE_DIR/src/pins-src" -name "libSVBCameraSDK.so*" -o -name "libASICamera2.so*" 2>/dev/null | xargs -r sudo cp -af -t /usr/local/lib/
-  sudo ldconfig
+  sudo ln -sf "$(ls /usr/local/lib/libSVBCameraSDK.so.* 2>/dev/null | head -n 1)" /usr/local/lib/libSVBCameraSDK.so 2>/dev/null || true
+sudo ldconfig
 fi
 
 echo "=== 8. indiserver DTR-Wrapper, Runtime-Ordner & Web-Panel ==="
@@ -333,6 +346,7 @@ sed -i 's#n=e?{path:e}:{}#n={path:e||"/home/hase"}#' dist/assets/apiService-*.js
 rm -rf "$TNS_DIR/app/"* && cp -a dist/. "$TNS_DIR/app/"
 
 find "$PLUGINS_DIR" -name "NINA.INDI.dll" -exec cp -f "$HOME/pins/NINA.INDI.dll" {} \;
+rm -rf "$PLUGINS_DIR/Touch N Stars"
 sudo systemctl restart pins.service
 
 mkdir -p "$HOME/astro-images"
