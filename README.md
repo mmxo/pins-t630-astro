@@ -20,14 +20,17 @@
 ```bash
 sudo apt update && sudo apt install -y git
 git clone https://github.com/mmxo/pins-t630-astro.git ~/pins-t630-astro
-cd ~/pins-t630-astro && ./setup-pins-astro.sh
+ln -sfn ~/pins-t630-astro/pins-t630-create ~/pins-t630-create
+ln -sfn ~/pins-t630-astro/pins-t630-runtime ~/pins-t630-runtime
+ln -sfn ~/pins-t630-astro/pins-t630-install ~/pins-t630-install
+~/pins-t630-create/setup-pins-astro.sh
 sudo reboot
 ```
 
 3. Optional für Trockentests im Zimmer die Test-FITS-Umgebung ins Home-Verzeichnis übernehmen:
 
 ```bash
-cp -r ~/pins-t630-astro/test-fits ~/ && cp ~/pins-t630-astro/prepare-test-fits.sh ~/
+cp -r ~/pins-t630-runtime/test-fits ~/ && cp ~/pins-t630-runtime/prepare-test-fits.sh ~/
 ```
 
 4. Nach dem Neustart das LAN-Kabel abziehen:
@@ -36,4 +39,4 @@ cp -r ~/pins-t630-astro/test-fits ~/ && cp ~/pins-t630-astro/prepare-test-fits.s
    - **PHD2 VNC (AnyPane):** `10.42.0.1:5901` (Passwort: `1234`)
 
 ## Nach SSD-Umzug auf den HP t630
-- Einmalig ausfuehren: `~/pins-t630-astro/fix-network-hp630.sh`
+- Einmalig ausfuehren: `~/pins-t630-runtime/fix-network-hp630.sh`
