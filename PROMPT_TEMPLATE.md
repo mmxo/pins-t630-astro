@@ -24,3 +24,9 @@ Jede erfolgreiche Änderung muss abschließend als kompletter Block geliefert we
 
 AKTUELLES ISSUE:
 [HIER DEIN AKTUELLES ISSUE BESCHREIBEN]
+
+## Pfad-Zuordnung & Workflow-Regel (GitHub -> Zielrechner)
+- `create/` -> `~/pins-t630-create/` (`setup-pins-astro.sh`, `patches/`, `sdk/svbony/`, `configs/`, `systemd/`)
+- `runtime/` -> `~/pins-t630-runtime/` (Skripte, `test-fits/`)
+- `install/` -> `~/pins-t630-install/` (`cleanup_ubuntu4next_try.sh`, `install-release.sh`)
+- **Strikte Einbahnstraße:** Änderungen IMMER zuerst lokal auf dem MacBook Air in `~/pins-t630-astro/` durchführen, committen und pushen -> auf Testrechnern (`h97-astro` 192.168.25.157 / `t630-astro` 192.168.25.20) nur `git pull` bzw. Release-Install.
