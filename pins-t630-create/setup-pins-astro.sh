@@ -186,6 +186,15 @@ if [ -d "$INDI_SRC/.git" ]; then
   cmake -S "$INDI_SRC" -B "$INDI_SRC/build" -G Ninja -DCMAKE_INSTALL_PREFIX=/usr/local -DCMAKE_BUILD_TYPE=Release -DINDI_BUILD_XISF=OFF -DCMAKE_DISABLE_FIND_PACKAGE_LibXISF=TRUE
   cmake --build "$INDI_SRC/build" -j"$(nproc)"
   sudo cmake --install "$INDI_SRC/build"
+  # --- Ensure /usr/local/lib INDI priority and clean orphan libs ---
+  for f in /usr/lib/x86_64-linux-gnu/libindidriver.so* /usr/lib/x86_64-linux-gnu/libindiAlignmentDriver.so* /usr/lib/x86_64-linux-gnu/libindiclient.so* /usr/lib/x86_64-linux-gnu/libindidriver.a; do
+    [ -e "$f" ] || [ -L "$f" ] || continue
+    if ! dpkg -S "$f" >/dev/null 2>&1; then
+      sudo rm -f "$f"
+    fi
+  done
+  echo "/usr/local/lib" | sudo tee /etc/ld.so.conf.d/00-local-indi.conf >/dev/null
+  sudo ldconfig
   [ -f /usr/bin/indi_simulator_ccd ] && sudo cp -f /usr/local/bin/indi_simulator_ccd /usr/bin/indi_simulator_ccd
   sudo ln -sf /usr/local/bin/indi_lx200generic /usr/local/bin/indi_lx200_OnStep
   ASI_X64=$(find "$HOME/pins" "$CREATE_DIR/src/pins-src" -path "*x64*" -name "libASICamera2.so*" 2>/dev/null | head -n 1)
