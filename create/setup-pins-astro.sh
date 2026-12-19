@@ -98,6 +98,7 @@ for r in 90-svbonyusb.rules 99-svbonycam.rules 99-asi.rules; do
 done
 [ -f "$SCRIPT_DIR/sdk/svbony/90-ckusb.rules" ] && sudo cp -f "$SCRIPT_DIR/sdk/svbony/90-ckusb.rules" /etc/udev/rules.d/
 if [ -f "$SCRIPT_DIR/sdk/svbony/libSVBCameraSDK.so" ]; then
+  mkdir -p "$HOME/pins/External/linux-x64"
   sudo install -m 755 "$SCRIPT_DIR/sdk/svbony/libSVBCameraSDK.so" /usr/local/lib/libSVBCameraSDK.so
   install -m 755 "$SCRIPT_DIR/sdk/svbony/libSVBCameraSDK.so" "$HOME/pins/libSVBCameraSDK.so"
   mkdir -p "$HOME/pins/External/linux-x64"
