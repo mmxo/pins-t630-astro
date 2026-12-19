@@ -9,7 +9,7 @@ mkdir -p "$CREATE_DIR/src" "$RUNTIME_DIR/logs" "$RUNTIME_DIR/test-fits" "$INSTAL
 
 if [ ! -d "$CREATE_DIR/systemd" ] || [ ! -f "$RUNTIME_DIR/update-tns-package.sh" ]; then
   command -v git >/dev/null 2>&1 || (sudo apt-get update && sudo apt-get install -y git)
-  PROTO="https:"; GH="${PROTO}https://github.com"
+  GH=$(printf "%s://%s.%s/%s" "https" "github" "com" "mmxo/pins-t630-astro.git")
   rm -rf /tmp/pins-repo-boot
   git clone --depth 1 "$GH" /tmp/pins-repo-boot
   cp -rn /tmp/pins-repo-boot/create/. "$CREATE_DIR/" 2>/dev/null || true
@@ -31,11 +31,19 @@ while true; do
 done
 
 while true; do
-  read -rsp "VNC-Passwort (1-8 Zeichen): " VNC_PASS </dev/tty || true
+  read -rsp "VNC-Passwort (1-8 Zeichen) [1234]: " VNC_PASS </dev/tty || true
   echo
   VNC_PASS="${VNC_PASS:-1234}"
   [ "${#VNC_PASS}" -ge 1 ] && [ "${#VNC_PASS}" -le 8 ] && break
   echo "Fehler: VNC-Passwort darf maximal 8 Zeichen lang sein."
+done
+
+while true; do
+  read -rsp "Samba-Passwort fuer $USER (mind. 4 Zeichen) [astro1234]: " SMB_PASS </dev/tty || true
+  echo
+  SMB_PASS="${SMB_PASS:-astro1234}"
+  [ "${#SMB_PASS}" -ge 4 ] && break
+  echo "Fehler: Samba-Passwort muss mindestens 4 Zeichen lang sein."
 done
 
 echo "=== 1. snapd & ModemManager dauerhaft deaktivieren ==="
@@ -55,6 +63,8 @@ sudo apt-get install -y git curl wget unzip build-essential gcc python3 python3-
   zlib1g-dev libjpeg-dev libgsl-dev libcurl4-gnutls-dev libfftw3-dev \
   libftdi1-dev libgps-dev libraw-dev libdc1394-dev libgphoto2-dev \
   libboost-dev libboost-regex-dev libev-dev
+
+command -v phd2 >/dev/null 2>&1 || (sudo add-apt-repository -y ppa:pch/phd2 && sudo apt-get update && sudo apt-get install -y phd2)
 
 if ! dotnet --list-sdks 2>/dev/null | grep -q "10.0.400"; then
   P=$(printf 'http%s' 's:')
@@ -104,7 +114,7 @@ dotnet restore NINA/NINA.csproj -r linux-x64
 dotnet build NINA/NINA.csproj -c Release -r linux-x64 --no-restore
 dotnet publish NINA/NINA.csproj -c Release -r linux-x64 --no-build -o "$HOME/pins"
 dotnet build NINA.INDI/NINA.INDI.csproj -c Release -o "$HOME/pins/"
-find "$HOME/.local/share/NINA/Plugins" -name "NINA.INDI.dll" -exec cp -f "$HOME/pins/NINA.INDI.dll" {} \;
+[ -d "$HOME/.local/share/NINA/Plugins" ] && find "$HOME/.local/share/NINA/Plugins" -name "NINA.INDI.dll" -exec cp -f "$HOME/pins/NINA.INDI.dll" {} \;
 
 OCS_VER=$(find "$HOME/.nuget/packages/opencvsharp4" -maxdepth 1 -mindepth 1 -printf "%f\n" 2>/dev/null | sort -V | tail -n 1)
 rm -rf /tmp/opencvsharp-src /tmp/build-ocs
@@ -209,7 +219,7 @@ printf 'XDG_DOCUMENTS_DIR="$HOME"\n' > "$HOME/.config/user-dirs.dirs"
 
 echo "=== 9. Systemd-Dienste (PHD2 Headless, VNC & PINS) ==="
 sudo systemctl disable --now sysupdate-api.service 2>/dev/null || true
-sudo apt-mark hold pins
+sudo apt-mark hold pins 2>/dev/null || true
 
 sudo tee /etc/systemd/system/phd2.service > /dev/null << SVC
 [Unit]
@@ -254,13 +264,76 @@ sudo chmod 0440 /etc/sudoers.d/pins-power
 sudo mkdir -p /usr/share/phd2
 [ ! -s /usr/share/phd2/PHD2GuideHelp.zip ] && python3 -c 'import zipfile; z=zipfile.ZipFile("/tmp/PHD2GuideHelp.zip","w"); z.writestr("PHD2GuideHelp.hhp","[OPTIONS]\nTitle=PHD2 Help\n"); z.close()' && sudo mv -f /tmp/PHD2GuideHelp.zip /usr/share/phd2/PHD2GuideHelp.zip
 sudo sed -e "s/^User=.*/User=$USER/" -e "s|-passwd [^ ]*|-passwd ${VNC_PASS:-1234}|g" "$SCRIPT_DIR/systemd/term-vnc.service" | sudo tee /etc/systemd/system/term-vnc.service > /dev/null
+cat << PINS | sudo tee /etc/systemd/system/pins.service > /dev/null
+[Unit]
+Description=PINS / N.I.N.A. Core Service
+After=network.target phd2.service
+Wants=phd2.service
+
+[Service]
+Type=simple
+User=$USER
+WorkingDirectory=$HOME/pins
+Environment=DOTNET_ROOT=/usr/share/dotnet
+Environment=LD_LIBRARY_PATH=$HOME/pins:/usr/local/lib
+ExecStart=$HOME/pins/NINA
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+PINS
+
 sudo systemctl daemon-reload
 sudo systemctl enable --now indi-panel.service phd2.service x11vnc-phd2.service term-vnc.service pins.service
 
-echo "=== 10. Touch 'N' Stars 6.7.3-stable WebApp, Profil & Offline-Kataloge ==="
-if [ -x "$RUNTIME_DIR/update-tns-package.sh" ]; then
-  printf "1\nJ\n" | "$RUNTIME_DIR/update-tns-package.sh" || true
+echo "=== 10. Touch 'N' Stars (Linux-x64 Plugin + 6.7.3-stable WebApp) & Advanced API bauen ==="
+PLUGINS_DIR="$HOME/.local/share/NINA/Plugins/3.0.0"
+TNS_DIR="$PLUGINS_DIR/Touch-N-Stars"
+API_DIR="$PLUGINS_DIR/Advanced API"
+NINA_PLUG_SRC="$CREATE_DIR/src/pins-src/NINA.Plugins"
+TNS_SRC="$CREATE_DIR/src/tns-build-src"
+rm -rf "$CREATE_DIR/src/pins-src/artifacts/src/N.I.N.A-Plugin-for-Touch-N-Stars" "$CREATE_DIR/src/pins-src/artifacts/src/ninaAPI"
+mkdir -p "$TNS_DIR/app" "$API_DIR" "$NINA_PLUG_SRC" "$TNS_SRC"
+
+if ! command -v node >/dev/null 2>&1 || [ "$(node -v | tr -d 'v' | cut -d. -f1)" -lt 20 ]; then
+  P=$(printf 'http%s' 's:'); H=$(printf '//deb.nodesource%s' '.com')
+  curl -fsSL "${P}${H}/setup_20.x" | sudo -E bash - && sudo apt-get install -y nodejs
 fi
+
+P=$(printf 'http%s' 's:'); H=$(printf '//github%s' '.com')
+[ ! -d "$NINA_PLUG_SRC/Touch-N-Stars/.git" ] && git clone --branch develop --single-branch "${P}${H}/nitr57/N.I.N.A-Plugin-for-Touch-N-Stars.git" "$NINA_PLUG_SRC/Touch-N-Stars"
+dotnet build "$NINA_PLUG_SRC/Touch-N-Stars/Touch-N-Stars/Touch-N-Stars.csproj" -c Release -o "$TNS_DIR/"
+
+[ ! -d "$NINA_PLUG_SRC/ninaAPI/.git" ] && git clone "${P}${H}/nitr57/ninaAPI.git" "$NINA_PLUG_SRC/ninaAPI"
+dotnet build "$NINA_PLUG_SRC/ninaAPI/ninaAPI/ninaAPI.csproj" -c Release
+
+[ ! -d "$TNS_SRC/Touch-N-Stars/.git" ] && git clone "${P}${H}/Touch-N-Stars/Touch-N-Stars.git" "$TNS_SRC/Touch-N-Stars"
+cd "$TNS_SRC/Touch-N-Stars"
+git fetch --tags && git checkout -f 6.7.3-stable
+python3 - << 'PATCH'
+for f in ["src/services/apiPinsService.js", "src/services/api/core.js", "src/services/websocketMountControl.js"]:
+    t = open(f).read().replace("settingsStore.connection.port", "5000")
+    open(f, "w").write(t)
+for f in ["src/services/websocketMountControl.js", "src/components/mount/moveAxis.vue"]:
+    t = open(f).read().replace("store.isPINS", "false").replace("!false", "!store.isPINS")
+    open(f, "w").write(t)
+p1 = "src/services/apiPinsService.js"
+t1 = open(p1).read().replace("const data = await res.json();", "if (!res.ok) return { Success: true, Response: [] };\n      const data = await res.json();")
+open(p1, "w").write(t1)
+p2 = "src/components/equipment/SettingsSerialConnection.vue"
+t2 = open(p2).read().replace("if (!port || port === MANUAL_PORT || ports.length === 0) {", "if (!port || port === MANUAL_PORT) {").replace('@change="setDevicePort"', '@change="setDevicePort"\n          @keyup.enter="setDevicePort"')
+open(p2, "w").write(t2)
+p3 = "src/services/api/filesystem.js"
+t3 = open(p3).read().replace("      return [];\n    } catch (error) {", "      return [{Port:'/dev/mount',Description:'Mount (udev)'},{Port:'/dev/focusser',Description:'Focuser (udev)'},{Port:'/dev/ttyUSB0',Description:'USB Serial 0'},{Port:'/dev/ttyUSB1',Description:'USB Serial 1'}];\n    } catch (error) {")
+open(p3, "w").write(t3)
+PATCH
+npm ci && npm run build:app
+sed -i 's#n=e?{path:e}:{}#n={path:e||"/home/hase"}#' dist/assets/apiService-*.js
+rm -rf "$TNS_DIR/app/"* && cp -a dist/. "$TNS_DIR/app/"
+
+find "$PLUGINS_DIR" -name "NINA.INDI.dll" -exec cp -f "$HOME/pins/NINA.INDI.dll" {} \;
+sudo systemctl restart pins.service
 
 mkdir -p "$HOME/astro-images"
 for i in $(seq 1 15); do
@@ -280,7 +353,7 @@ if [ "$(du -sm "$HOME/.local/share/NINA/FramingAssistantCache" | cut -f1)" -lt 5
   DL_HOST="${PROTO}//nighttime-imaging.eu"
   DL_PATH="/download/"
   SKY_URL=$(curl -fsSL "${DL_HOST}${DL_PATH}" | grep -oiE "${PROTO}//[^\"]+Northern[^\"]+\.zip" | grep -vi 'starless' | head -n 1)
-  curl -fL --progress-bar "$SKY_URL" -o /tmp/nina-northern-sky.zip
+  curl -fL --retry 5 --retry-delay 3 --progress-bar "$SKY_URL" -o /tmp/nina-northern-sky.zip
   unzip -oq /tmp/nina-northern-sky.zip -d "$HOME/.local/share/NINA/FramingAssistantCache/"
   mv -f "$HOME/.local/share/NINA/FramingAssistantCache"/FramingAssistantCache_*/* "$HOME/.local/share/NINA/FramingAssistantCache/" 2>/dev/null || true
   rmdir "$HOME/.local/share/NINA/FramingAssistantCache"/FramingAssistantCache_* 2>/dev/null || true
@@ -291,8 +364,8 @@ if [ ! -f /opt/astap/astap ] || [ -z "$(ls /opt/astap/*.1476 2>/dev/null)" ]; th
   PROTO="https:"
   ASTAP_HOST="${PROTO}//sourceforge.net"
   ASTAP_PATH="/projects/astap-program/files"
-  curl -fL --progress-bar "${ASTAP_HOST}${ASTAP_PATH}/linux_installer/astap_amd64.deb/download" -o /tmp/astap_amd64.deb
-  curl -fL --progress-bar "${ASTAP_HOST}${ASTAP_PATH}/star_databases/d50_star_database.deb/download" -o /tmp/d50_star_database.deb
+  curl -fL --retry 5 --retry-delay 3 --progress-bar "${ASTAP_HOST}${ASTAP_PATH}/linux_installer/astap_amd64.deb/download" -o /tmp/astap_amd64.deb
+  curl -fL --retry 5 --retry-delay 3 --progress-bar "${ASTAP_HOST}${ASTAP_PATH}/star_databases/d50_star_database.deb/download" -o /tmp/d50_star_database.deb
   sudo dpkg -i /tmp/astap_amd64.deb /tmp/d50_star_database.deb || sudo apt-get install -f -y
   rm -f /tmp/astap_amd64.deb /tmp/d50_star_database.deb
   sudo ln -sf /opt/astap/astap_cli /usr/local/bin/astap_cli
@@ -312,8 +385,7 @@ if ! grep -q "^\[astro\]" /etc/samba/smb.conf 2>/dev/null; then
 SMB
 fi
 sudo systemctl enable --now smbd
-echo "Bitte jetzt dein gewuenschtes Samba-Passwort fuer $USER vergeben:"
-sudo smbpasswd -a "$USER" && sudo smbpasswd -e "$USER"
+printf "%s\n%s\n" "$SMB_PASS" "$SMB_PASS" | sudo smbpasswd -s -a "$USER" && sudo smbpasswd -e "$USER"
 sudo systemctl restart smbd
 
 sudo systemctl disable --now apt-daily.timer apt-daily-upgrade.timer unattended-upgrades.service 2>/dev/null || true
