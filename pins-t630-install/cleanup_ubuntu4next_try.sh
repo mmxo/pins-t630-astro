@@ -13,10 +13,12 @@ done
 sudo systemctl daemon-reload
 
 # 2. Laufende Restprozesse beenden
-sudo pkill -9 -f "NINA|indiserver|indi_|phd2|x11vnc|Xvfb|indi-web-panel" 2>/dev/null || true
+sudo pkill -9 -f "(^|[ /])(NINA|indiserver(\\.bin)?|indi_[A-Za-z0-9_]+|phd2|x11vnc|Xvfb|indi-web-panel)(\$| )" 2>/dev/null || true
 
-# 3. Systemweite Astro-Dateien, INDI 2.1.9, Bibliotheken & udev-Regeln entfernen
+# 3. Systemweite Astro-Dateien, INDI, Header, Bibliotheken & udev-Regeln entfernen
 sudo rm -rf /opt/astap /usr/share/astap /usr/share/phd2 /usr/local/share/indi
+sudo rm -rf /usr/local/include/libindi /usr/local/include/libxisf*
+sudo rm -f /usr/local/include/libxisf.h
 sudo rm -f /usr/local/bin/indiserver* /usr/local/bin/indi_* /usr/local/bin/indi-web-panel.py /usr/local/bin/astap_cli /usr/local/bin/phd2
 sudo rm -f /usr/local/lib/libindi* /usr/local/lib/libmount_nodtr.so /usr/local/lib/libSVB* /usr/local/lib/libASICamera* /usr/local/lib/libQHY* /usr/local/lib/libXISF* /usr/local/lib/libnova* /usr/local/lib/libsofa*
 sudo rm -f /etc/udev/rules.d/99-astro* /etc/udev/rules.d/90-svbony* /etc/udev/rules.d/99-svbony* /etc/udev/rules.d/99-asi*
@@ -29,8 +31,8 @@ for con in $HOTSPOT_CON; do
 done
 
 # 5. Astro-APT-Pakete entfernen
-sudo apt-mark unhold pins indi-bin 'libindi*' 2>/dev/null || true
-sudo apt-get purge -y pins indi-bin 'libindi*' x11vnc xvfb xterm matchbox-window-manager samba 2>/dev/null || true
+sudo apt-mark unhold pins indi-bin 'libindi*' libxisf-dev libxisf0 2>/dev/null || true
+sudo apt-get purge -y pins indi-bin 'libindi*' libxisf-dev libxisf0 x11vnc xvfb xterm matchbox-window-manager samba 2>/dev/null || true
 sudo apt-get autoremove -y 2>/dev/null || true
 
 sudo ldconfig
@@ -38,12 +40,14 @@ sudo udevadm control --reload-rules && sudo udevadm trigger
 
 # 6. Build-Checkouts in pins-t630-create/src leeren, aber setup-pins-astro.sh & Install-Pakete behalten
 rm -rf "$HOME/pins-t630-create/src"
+rm -rf "$HOME/.config/pins" "$HOME/.local/share/NINA"
+rm -f /tmp/indi-smoketest
 cd "$HOME"
-for item in "$HOME"/* "$HOME"/.[!.]* "$HOME"/..?*; do
+for item in "$HOME"/* "$HOME"/.[!.]*; do
   [ -e "$item" ] || [ -L "$item" ] || continue
   base="$(basename "$item")"
   case "$base" in
-    pins-t630-create|pins-t630-install|pins-t630-astro|.ssh|.bashrc|.profile|.bash_logout|.sudo_as_admin_successful)
+    pins-t630-create|pins-t630-install|pins-t630-astro|.ssh|.config|.local|.bashrc|.profile|.bash_logout|.sudo_as_admin_successful)
       continue
       ;;
     *)
