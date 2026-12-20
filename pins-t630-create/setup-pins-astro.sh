@@ -84,7 +84,7 @@ if [ ! -f "$HOME/pins/NINA.dll" ]; then
 export INDI_ENABLE_XISF=false
 export LIBXISF_AUTO_UPGRADE_IF_OLD=false
   chmod +x "$CREATE_DIR/src/pins-src/build-and-install-pins-x64.sh"
-  (cd "$CREATE_DIR/src/pins-src" && ./build-and-install-pins-x64.sh || sudo apt-get install -f -y)
+  (cd "$CREATE_DIR/src/pins-src" && INDI_ENABLE_XISF=false LIBXISF_AUTO_UPGRADE_IF_OLD=false ./build-and-install-pins-x64.sh || sudo apt-get install -f -y)
 fi
 
 echo "=== 4. Rechte & GRUB USB-Parameter ==="
