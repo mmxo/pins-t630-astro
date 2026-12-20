@@ -75,3 +75,6 @@ Diese Datei dokumentiert den geprüften, archivierten Endstand (`v1.0-stable`) u
 - **`$HOME/pins-t630-create/` (`create/`):** Build-Umgebung (`setup-pins-astro.sh`, Quell-Checkouts unter `src/`, `configs/`, `patches/`, `systemd/`, `udev/`).
 - **`$HOME/pins-t630-install/` (`install/`):** Release-Staging (`pins-t630-astro-release-*.tar.gz`, `install-release.sh`, `cleanup_ubuntu4next_try.sh`, `RELEASE-MANIFEST.txt`).
 - **`$HOME/pins-t630-runtime/` (`runtime/`):** Alle Betriebsskripte (`restart-astro.sh`, `shutdown-astro.sh`, `create-udev-auto.py`, `update-tns-package.sh`, `create-release-package.sh`, `check-versions.sh`, `fix-network-hp630.sh`, `prepare-test-fits.sh`), `test-fits/` sowie `logs/` – per `/etc/profile.d/pins-runtime.sh` systemweit im `$PATH`.
+
+## XISF-Steuerung (2026-12)
+- `setup-pins-astro.sh` setzt nun `INDI_ENABLE_XISF=false` und `LIBXISF_AUTO_UPGRADE_IF_OLD=false`, damit `build-and-install-pins-x64.sh` (`ensure_modern_libxisf_if_enabled`) `libXISF` nicht ungeplant nach `/usr/local/lib` installiert.

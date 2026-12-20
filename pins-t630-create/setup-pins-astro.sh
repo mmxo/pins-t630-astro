@@ -81,6 +81,8 @@ if [ ! -f "$HOME/pins/NINA.dll" ]; then
   H=$(printf '//github%s' '.com')
   [ ! -d "$CREATE_DIR/src/pins-src" ] && git clone "${P}${H}/nitr57/pins.git" "$CREATE_DIR/src/pins-src"
   export PATH="$HOME/.dotnet:$PATH"
+export INDI_ENABLE_XISF=false
+export LIBXISF_AUTO_UPGRADE_IF_OLD=false
   chmod +x "$CREATE_DIR/src/pins-src/build-and-install-pins-x64.sh"
   (cd "$CREATE_DIR/src/pins-src" && ./build-and-install-pins-x64.sh || sudo apt-get install -f -y)
 fi
