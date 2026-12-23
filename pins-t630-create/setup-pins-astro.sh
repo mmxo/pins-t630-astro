@@ -62,9 +62,8 @@ sudo apt-get install -y git curl wget unzip build-essential gcc python3 python3-
   libcfitsio-dev libnova-dev libusb-1.0-0-dev libopencv-dev \
   zlib1g-dev libjpeg-dev libgsl-dev libcurl4-gnutls-dev libfftw3-dev \
   libftdi1-dev libgps-dev libraw-dev libdc1394-dev libgphoto2-dev \
-  libboost-dev libboost-regex-dev libev-dev
-
-command -v phd2 >/dev/null 2>&1 || (sudo add-apt-repository -y ppa:pch/phd2 && sudo apt-get update && sudo apt-get install -y phd2)
+  libboost-dev libboost-regex-dev libev-dev \
+  libwxgtk3.2-dev libwxgtk-webview3.2-dev gettext pkg-config libudev-dev libv4l-dev
 
 if ! dotnet --list-sdks 2>/dev/null | grep -q "10.0.400"; then
   P=$(printf 'http%s' 's:')
@@ -121,24 +120,18 @@ if o in s and n not in s:
 SDK_VER=$(dotnet --list-sdks | awk '/^10\./ {print $1; exit}')
 [ -n "$SDK_VER" ] && sed -i "s/\"10\.0\.[0-9]*\"/\"$SDK_VER\"/" global.json
 dotnet restore NINA/NINA.csproj -r linux-x64
+dotnet build System.Windows.Compat/System.Windows.Compat.csproj -c Release -r linux-x64 --no-restore
 dotnet build NINA/NINA.csproj -c Release -r linux-x64 --no-restore
 dotnet publish NINA/NINA.csproj -c Release -r linux-x64 --no-build -o "$HOME/pins"
 find "$HOME/.nuget/packages" "$CREATE_DIR/src/pins-src" -path "*/linux-x64/native/*.so" -exec cp -af {} "$HOME/pins/" \;
 dotnet build NINA.INDI/NINA.INDI.csproj -c Release -o "$HOME/pins/"
 [ -d "$HOME/.local/share/NINA/Plugins" ] && find "$HOME/.local/share/NINA/Plugins" -name "NINA.INDI.dll" -exec cp -f "$HOME/pins/NINA.INDI.dll" {} \;
 
-OCS_VER=$(find "$HOME/.nuget/packages/opencvsharp4" -maxdepth 1 -mindepth 1 -printf "%f\n" 2>/dev/null | sort -V | tail -n 1)
-rm -rf /tmp/opencvsharp-src /tmp/build-ocs
-P=$(printf 'http%s' 's:')
-H=$(printf '//github%s' '.com')
-git clone --depth 1 --branch "${OCS_VER}" "${P}${H}/shimat/opencvsharp.git" /tmp/opencvsharp-src || { rm -rf /tmp/opencvsharp-src && git clone --depth 1 "${P}${H}/shimat/opencvsharp.git" /tmp/opencvsharp-src; }
-cmake -S /tmp/opencvsharp-src/src -B /tmp/build-ocs -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build /tmp/build-ocs -j"$(nproc)"
-cp -f /tmp/build-ocs/OpenCvSharpExtern/libOpenCvSharpExtern.so "$HOME/pins/OpenCvSharpExtern.so"
 mkdir -p "$HOME/pins/External/linux-x64"
-cp -f /tmp/build-ocs/OpenCvSharpExtern/libOpenCvSharpExtern.so "$HOME/pins/External/linux-x64/libOpenCvSharpExtern.so"
-cp -f /tmp/build-ocs/OpenCvSharpExtern/libOpenCvSharpExtern.so "$HOME/pins/libOpenCvSharpExtern.so"
-rm -rf /tmp/opencvsharp-src /tmp/build-ocs
+if [ -f "$HOME/pins/libOpenCvSharpExtern.so" ] && [ ! -L "$HOME/pins/libOpenCvSharpExtern.so" ]; then
+  cp -f "$HOME/pins/libOpenCvSharpExtern.so" "$HOME/pins/External/linux-x64/libOpenCvSharpExtern.so"
+  cp -f "$HOME/pins/libOpenCvSharpExtern.so" "$HOME/pins/OpenCvSharpExtern.so"
+fi
 find "$HOME/pins/External/linux-x64" -type f -name "*.so*" -exec ln -sf {} "$HOME/pins/" \;
 
 cat << 'NODTR' > /tmp/mount_nodtr.c
@@ -197,6 +190,15 @@ if [ -d "$INDI_SRC/.git" ]; then
   done
   echo "/usr/local/lib" | sudo tee /etc/ld.so.conf.d/00-local-indi.conf >/dev/null
   sudo ldconfig
+  PHD2_SRC="$CREATE_DIR/src/phd2-src"
+  [ ! -d "$PHD2_SRC/.git" ] && git clone --depth 1 "${P}${H}/OpenPHDGuiding/phd2.git" "$PHD2_SRC"
+  if [ ! -x /usr/local/bin/phd2 ]; then
+    rm -rf "$PHD2_SRC/build"
+    PKG_CONFIG_PATH="/usr/local/lib/pkgconfig:${PKG_CONFIG_PATH:-}" cmake -S "$PHD2_SRC" -B "$PHD2_SRC/build" -G Ninja -DCMAKE_INSTALL_PREFIX=/usr/local -DCMAKE_BUILD_TYPE=Release -DUSE_SYSTEM_LIBINDI=ON
+    cmake --build "$PHD2_SRC/build" -j"$(nproc)"
+    sudo cmake --install "$PHD2_SRC/build"
+    sudo ln -sf /usr/local/bin/phd2 /usr/bin/phd2
+  fi
   [ -f /usr/bin/indi_simulator_ccd ] && sudo cp -f /usr/local/bin/indi_simulator_ccd /usr/bin/indi_simulator_ccd
   sudo ln -sf /usr/local/bin/indi_lx200generic /usr/local/bin/indi_lx200_OnStep
   ASI_X64=$(find "$HOME/pins" "$CREATE_DIR/src/pins-src" -path "*x64*" -name "libASICamera2.so*" 2>/dev/null | head -n 1)
@@ -225,14 +227,19 @@ sudo tee /usr/local/share/indi/indi_myfocuserpro2.xml > /dev/null << 'XML'
 <driversList><devGroup group="Focusers"><device label="MyFocuserPro2" mdpd="true"><driver name="MyFocuserPro2">indi_myfocuserpro2_focus</driver><version>2.1.9</version></device></devGroup></driversList>
 XML
 
-RUNTIME_SRC="$SCRIPT_DIR/../runtime"
+RUNTIME_SRC="$SCRIPT_DIR/../pins-t630-runtime"
+[ ! -d "$RUNTIME_SRC" ] && RUNTIME_SRC="$SCRIPT_DIR/../runtime"
 [ ! -d "$RUNTIME_SRC" ] && RUNTIME_SRC="$SCRIPT_DIR"
-cp -f "$RUNTIME_SRC/"*.sh "$RUNTIME_SRC/"*.py "$RUNTIME_DIR/" 2>/dev/null || true
+if [ "$(realpath -m "$RUNTIME_SRC")" != "$(realpath -m "$RUNTIME_DIR")" ]; then
+  cp -f "$RUNTIME_SRC/"*.sh "$RUNTIME_SRC/"*.py "$RUNTIME_DIR/" 2>/dev/null || true
+  cp -rf "$RUNTIME_SRC/test-fits/"*.fits "$RUNTIME_DIR/test-fits/" 2>/dev/null || true
+fi
 chmod +x "$RUNTIME_DIR/"*.sh "$RUNTIME_DIR/"*.py 2>/dev/null || true
-cp -rf "$RUNTIME_SRC/test-fits/"*.fits "$RUNTIME_DIR/test-fits/" 2>/dev/null || true
 [ -x "$RUNTIME_DIR/prepare-test-fits.sh" ] && "$RUNTIME_DIR/prepare-test-fits.sh" || true
-[ -f "$SCRIPT_DIR/../pins-t630-install/install-release.sh" ] && install -m 755 "$SCRIPT_DIR/../pins-t630-install/install-release.sh" "$INSTALL_DIR/install-release.sh"
-[ -f "$SCRIPT_DIR/../pins-t630-install/cleanup_ubuntu4next_try.sh" ] && install -m 755 "$SCRIPT_DIR/../pins-t630-install/cleanup_ubuntu4next_try.sh" "$INSTALL_DIR/cleanup_ubuntu4next_try.sh"
+if [ "$(realpath -m "$SCRIPT_DIR/../pins-t630-install")" != "$(realpath -m "$INSTALL_DIR")" ]; then
+  [ -f "$SCRIPT_DIR/../pins-t630-install/install-release.sh" ] && install -m 755 "$SCRIPT_DIR/../pins-t630-install/install-release.sh" "$INSTALL_DIR/install-release.sh"
+  [ -f "$SCRIPT_DIR/../pins-t630-install/cleanup_ubuntu4next_try.sh" ] && install -m 755 "$SCRIPT_DIR/../pins-t630-install/cleanup_ubuntu4next_try.sh" "$INSTALL_DIR/cleanup_ubuntu4next_try.sh"
+fi
 printf 'export PATH="$HOME/pins-t630-runtime:$PATH"\n' | sudo tee /etc/profile.d/pins-runtime.sh >/dev/null
 
 mkdir -p "$HOME/.indi" "$HOME/.config" "$HOME/Documents"
@@ -256,7 +263,7 @@ After=network.target
 Type=simple
 User=$USER
 ExecStartPre=-/bin/rm -f /tmp/*phd2* /tmp/*PHD2* $HOME/phd2.* $HOME/.PHDGuidingV2-instance* /tmp/xvfb-phd2.auth
-ExecStart=/usr/bin/xvfb-run -n 99 -f /tmp/xvfb-phd2.auth -s "-screen 0 1280x800x24" /bin/sh -c 'matchbox-window-manager -use_titlebar no & exec /usr/bin/phd2'
+ExecStart=/usr/bin/xvfb-run -n 99 -f /tmp/xvfb-phd2.auth -s "-screen 0 1280x800x24" /bin/sh -c 'matchbox-window-manager -use_titlebar no & exec /usr/local/bin/phd2'
 Restart=always
 RestartSec=3
 ExecStop=-/bin/sh -c 'pkill -TERM -x phd2.bin 2>/dev/null; sleep 2'
@@ -328,10 +335,12 @@ fi
 
 P=$(printf 'http%s' 's:'); H=$(printf '//github%s' '.com')
 [ ! -d "$NINA_PLUG_SRC/Touch-N-Stars/.git" ] && git clone --branch develop --single-branch "${P}${H}/nitr57/N.I.N.A-Plugin-for-Touch-N-Stars.git" "$NINA_PLUG_SRC/Touch-N-Stars"
-dotnet build "$NINA_PLUG_SRC/Touch-N-Stars/Touch-N-Stars/Touch-N-Stars.csproj" -c Release -o "$TNS_DIR/"
+REAL_SRC="$(realpath "$CREATE_DIR/src/pins-src")"
+dotnet build "$REAL_SRC/NINA/NINA.csproj" -c Release -m:1 -p:ProduceReferenceAssembly=false
+dotnet build "$REAL_SRC/NINA.Plugins/Touch-N-Stars/Touch-N-Stars/Touch-N-Stars.csproj" -c Release -m:1 -p:ProduceReferenceAssembly=false -o "$TNS_DIR/"
 
 [ ! -d "$NINA_PLUG_SRC/ninaAPI/.git" ] && git clone "${P}${H}/nitr57/ninaAPI.git" "$NINA_PLUG_SRC/ninaAPI"
-dotnet build "$NINA_PLUG_SRC/ninaAPI/ninaAPI/ninaAPI.csproj" -c Release
+dotnet build "$REAL_SRC/NINA.Plugins/ninaAPI/ninaAPI/ninaAPI.csproj" -c Release -m:1 -p:ProduceReferenceAssembly=false
 
 [ ! -d "$TNS_SRC/Touch-N-Stars/.git" ] && git clone "${P}${H}/Touch-N-Stars/Touch-N-Stars.git" "$TNS_SRC/Touch-N-Stars"
 cd "$TNS_SRC/Touch-N-Stars"
