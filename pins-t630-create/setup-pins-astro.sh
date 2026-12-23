@@ -360,6 +360,10 @@ p3 = "src/services/api/filesystem.js"
 t3 = open(p3).read().replace("      return [];\n    } catch (error) {", "      return [{Port:'/dev/mount',Description:'Mount (udev)'},{Port:'/dev/focusser',Description:'Focuser (udev)'},{Port:'/dev/ttyUSB0',Description:'USB Serial 0'},{Port:'/dev/ttyUSB1',Description:'USB Serial 1'}];\n    } catch (error) {")
 open(p3, "w").write(t3)
 PATCH
+NIP_PATCH="$SCRIPT_DIR/patches/number-input-picker-commit-on-blur.patch"
+if [ -f "$NIP_PATCH" ] && git apply --check "$NIP_PATCH" 2>/dev/null; then
+  git apply "$NIP_PATCH"
+fi
 npm ci && npm run build:app
 sed -i 's#n=e?{path:e}:{}#n={path:e||"/home/hase"}#' dist/assets/apiService-*.js
 rm -rf "$TNS_DIR/app/"* && cp -a dist/. "$TNS_DIR/app/"

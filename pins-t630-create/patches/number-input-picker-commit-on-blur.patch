@@ -1,0 +1,60 @@
+diff --git a/src/components/helpers/NumberInputPicker.vue b/src/components/helpers/NumberInputPicker.vue
+index 35a1fd297..08fd97458 100644
+--- a/src/components/helpers/NumberInputPicker.vue
++++ b/src/components/helpers/NumberInputPicker.vue
+@@ -56,7 +56,9 @@
+         :max="max"
+         :readonly="settingsStore.touchOptimized"
+         @focus="onFocus"
+-        @blur="emit('blur')"
++        @blur="onDirectBlur"
++        @change="onDirectCommit"
++        @keydown.enter="onDirectCommit"
+         @input="onDirectInput"
+       />
+       <button
+@@ -270,21 +272,38 @@ function stepUp() {
+ }
+ 
+ function onDirectInput(event) {
++  const value = event.target.value;
++  if ((value === '' || value === null) && sentinelActive.value) {
++    emit('update:modelValue', -1);
++  }
++}
++
++function onDirectCommit(event) {
++  if (settingsStore.touchOptimized) return;
+   const value = event.target.value;
+   if (value === '' || value === null) {
+-    // Clearing the field means "fall back to the default" -- only meaningful where -1 is the
+-    // sentinel. Otherwise there is nothing to fall back to, so keep the last value.
+     if (sentinelActive.value) {
+       emit('update:modelValue', -1);
++    } else {
++      event.target.value = props.modelValue ?? '';
+     }
+-  } else {
+-    const numValue = parseFloat(value);
+-    if (!isNaN(numValue)) {
+-      const clamped = Math.min(Math.max(numValue, props.min), props.max);
++    return;
++  }
++  const numValue = parseFloat(value);
++  if (!isNaN(numValue)) {
++    const clamped = Math.min(Math.max(numValue, props.min), props.max);
++    if (clamped !== props.modelValue) {
+       emitWithGlow(clamped);
++    } else {
++      event.target.value = clamped;
+     }
+   }
+ }
++
++function onDirectBlur(event) {
++  onDirectCommit(event);
++  emit('blur');
++}
+ </script>
+ 
+ <style scoped>
