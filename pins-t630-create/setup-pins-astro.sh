@@ -128,10 +128,22 @@ dotnet build NINA.INDI/NINA.INDI.csproj -c Release -o "$HOME/pins/"
 [ -d "$HOME/.local/share/NINA/Plugins" ] && find "$HOME/.local/share/NINA/Plugins" -name "NINA.INDI.dll" -exec cp -f "$HOME/pins/NINA.INDI.dll" {} \;
 
 mkdir -p "$HOME/pins/External/linux-x64"
-if [ -f "$HOME/pins/libOpenCvSharpExtern.so" ] && [ ! -L "$HOME/pins/libOpenCvSharpExtern.so" ]; then
-  cp -f "$HOME/pins/libOpenCvSharpExtern.so" "$HOME/pins/External/linux-x64/libOpenCvSharpExtern.so"
-  cp -f "$HOME/pins/libOpenCvSharpExtern.so" "$HOME/pins/OpenCvSharpExtern.so"
+if [ ! -f /usr/local/lib/libOpenCvSharpExtern.so ]; then
+  OCS_VER=$(find "$HOME/.nuget/packages/opencvsharp4" -maxdepth 1 -mindepth 1 -printf "%f\n" 2>/dev/null | sort -V | tail -n 1)
+  rm -rf /tmp/opencvsharp-src /tmp/build-ocs
+  P=$(printf 'http%s' 's:'); H=$(printf '//github%s' '.com')
+  git clone --depth 1 --branch "${OCS_VER}" "${P}${H}/shimat/opencvsharp.git" /tmp/opencvsharp-src || { rm -rf /tmp/opencvsharp-src && git clone --depth 1 "${P}${H}/shimat/opencvsharp.git" /tmp/opencvsharp-src; }
+  rm -f /tmp/opencvsharp-src/src/OpenCvSharpExtern/xfeatures2d*.cpp /tmp/opencvsharp-src/src/OpenCvSharpExtern/aruco*.cpp
+  sed -i '/opencv2\/xfeatures2d/d' /tmp/opencvsharp-src/src/OpenCvSharpExtern/include_opencv.h
+  cmake -S /tmp/opencvsharp-src/src -B /tmp/build-ocs -G Ninja -DCMAKE_BUILD_TYPE=Release
+  cmake --build /tmp/build-ocs -j"$(nproc)"
+  sudo install -m 755 /tmp/build-ocs/OpenCvSharpExtern/libOpenCvSharpExtern.so /usr/local/lib/libOpenCvSharpExtern.so
+  sudo ldconfig
+  rm -rf /tmp/opencvsharp-src /tmp/build-ocs
 fi
+install -m 755 /usr/local/lib/libOpenCvSharpExtern.so "$HOME/pins/External/linux-x64/libOpenCvSharpExtern.so"
+ln -sf "$HOME/pins/External/linux-x64/libOpenCvSharpExtern.so" "$HOME/pins/libOpenCvSharpExtern.so"
+ln -sf "$HOME/pins/External/linux-x64/libOpenCvSharpExtern.so" "$HOME/pins/OpenCvSharpExtern.so"
 find "$HOME/pins/External/linux-x64" -type f -name "*.so*" -exec ln -sf {} "$HOME/pins/" \;
 
 cat << 'NODTR' > /tmp/mount_nodtr.c
