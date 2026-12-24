@@ -199,6 +199,8 @@ if [ -d "$INDI_SRC/.git" ]; then
     sudo cmake --install "$PHD2_SRC/build"
     sudo ln -sf /usr/local/bin/phd2 /usr/bin/phd2
   fi
+  printf '/usr/local/lib\n/usr/local/lib/phd2\n' | sudo tee /etc/ld.so.conf.d/00-local-indi.conf >/dev/null
+  sudo ldconfig
   [ -f /usr/bin/indi_simulator_ccd ] && sudo cp -f /usr/local/bin/indi_simulator_ccd /usr/bin/indi_simulator_ccd
   sudo ln -sf /usr/local/bin/indi_lx200generic /usr/local/bin/indi_lx200_OnStep
   ASI_X64=$(find "$HOME/pins" "$CREATE_DIR/src/pins-src" -path "*x64*" -name "libASICamera2.so*" 2>/dev/null | head -n 1)
