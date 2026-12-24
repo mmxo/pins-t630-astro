@@ -159,8 +159,8 @@ sudo install -m 755 /tmp/libmount_nodtr.so /usr/local/lib/libmount_nodtr.so
 rm -f /tmp/mount_nodtr.c /tmp/libmount_nodtr.so
 P=$(printf 'http%s' 's:'); H=$(printf '//github%s' '.com')
 [ ! -d "$CREATE_DIR/src/pins.external/.git" ] && git clone --depth 1 "${P}${H}/nitr57/pins.external.git" "$CREATE_DIR/src/pins.external"
-find "$CREATE_DIR/src/pins.external" -type f -name "*.so*" -exec cp -af {} "$HOME/pins/" \;
-find "$CREATE_DIR/src/pins.external" -type f -name "*.so*" -exec sudo cp -af {} /usr/local/lib/ \;
+find "$CREATE_DIR/src/pins.external/linux-x64" -type f -name "*.so*" -exec cp -af {} "$HOME/pins/" \;
+find "$CREATE_DIR/src/pins.external/linux-x64" -type f -name "*.so*" -exec sudo cp -af {} /usr/local/lib/ \;
 sudo ln -sf "$(ls /usr/local/lib/libSVBCameraSDK.so.* 2>/dev/null | head -n 1)" /usr/local/lib/libSVBCameraSDK.so 2>/dev/null || true
 sudo ldconfig
 
@@ -203,7 +203,7 @@ if [ -d "$INDI_SRC/.git" ]; then
   sudo ldconfig
   [ -f /usr/bin/indi_simulator_ccd ] && sudo cp -f /usr/local/bin/indi_simulator_ccd /usr/bin/indi_simulator_ccd
   sudo ln -sf /usr/local/bin/indi_lx200generic /usr/local/bin/indi_lx200_OnStep
-  ASI_X64=$(find "$HOME/pins" "$CREATE_DIR/src/pins-src" -path "*x64*" -name "libASICamera2.so*" 2>/dev/null | head -n 1)
+  ASI_X64=$(find "$CREATE_DIR/src/pins.external/linux-x64" "$HOME/pins" -name "libASICamera2.so*" 2>/dev/null | head -n 1)
   [ -n "$ASI_X64" ] && sudo cp -f "$ASI_X64" /usr/local/lib/libASICamera2.so
   if [ -f "$SCRIPT_DIR/sdk/svbony/libSVBCameraSDK.so" ]; then
     sudo rm -f /usr/local/lib/libSVBCameraSDK.so*
