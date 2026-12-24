@@ -460,12 +460,12 @@ sudo systemctl enable --now NetworkManager
 sudo systemctl restart NetworkManager
 sleep 2
 
+while sudo nmcli con delete wired-dhcp 2>/dev/null; do :; done
 ETH_IF=$(nmcli -t -f DEVICE,TYPE device | awk -F: '$2=="ethernet"{print $1; exit}')
 if [ -n "$ETH_IF" ]; then
   sudo nmcli device set "$ETH_IF" managed yes
-  nmcli -t -f NAME connection show | grep -qxE "^(wired-dhcp|lan)$" || \
-    sudo nmcli con add type ethernet ifname "$ETH_IF" con-name wired-dhcp autoconnect yes
-  sudo nmcli con up wired-dhcp 2>/dev/null || sudo nmcli con up lan 2>/dev/null || true
+  sudo nmcli con add type ethernet ifname "$ETH_IF" con-name wired-dhcp autoconnect yes
+  sudo nmcli con up wired-dhcp || true
 fi
 
 while sudo nmcli con delete pins-hotspot 2>/dev/null; do :; done
