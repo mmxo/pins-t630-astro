@@ -456,6 +456,8 @@ echo "=== 12. Netzwerk (Ethernet DHCP + Dauer-Hotspot $HOTSPOT_SSID, 10.42.0.1/2
 sudo apt-get install -y network-manager dnsmasq-base
 sudo rm -f /etc/NetworkManager/conf.d/10-globally-managed-devices.conf
 printf '[keyfile]\nunmanaged-devices=none\n' | sudo tee /etc/NetworkManager/conf.d/99-manage-all.conf > /dev/null
+sudo systemctl disable --now systemd-networkd-wait-online.service 2>/dev/null || true
+sudo systemctl mask systemd-networkd-wait-online.service 2>/dev/null || true
 sudo systemctl enable --now NetworkManager
 sudo systemctl restart NetworkManager
 sleep 2

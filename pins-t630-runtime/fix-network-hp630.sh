@@ -4,6 +4,8 @@ set -e
 echo "=== HP t630 Netzwerk einrichten (Ethernet DHCP + Hotspot pins-T630) ==="
 sudo rm -f /etc/NetworkManager/conf.d/10-globally-managed-devices.conf
 printf '[keyfile]\nunmanaged-devices=none\n' | sudo tee /etc/NetworkManager/conf.d/99-manage-all.conf > /dev/null
+sudo systemctl disable --now systemd-networkd-wait-online.service 2>/dev/null || true
+sudo systemctl mask systemd-networkd-wait-online.service 2>/dev/null || true
 sudo systemctl enable --now NetworkManager
 sudo systemctl restart NetworkManager
 sleep 2
