@@ -1,5 +1,6 @@
 #!/bin/bash
 set -e
+sudo timedatectl set-timezone Europe/Berlin || true
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CREATE_DIR="$HOME/pins-t630-create"
