@@ -76,7 +76,8 @@ cat << 'EOF' > "$PKG_DIR/install-release.sh"
 #!/usr/bin/env bash
 set -eo pipefail
 
-RELEASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if [ -d "$SCRIPT_DIR/bins" ]; then RELEASE_DIR="$SCRIPT_DIR"; else RELEASE_DIR="/tmp/pins-t630-release"; fi
 TARGET_USER="${USER}"
 TARGET_HOME="${HOME}"
 
