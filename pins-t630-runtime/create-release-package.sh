@@ -92,7 +92,8 @@ sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
   libwxgtk3.2-1t64 libcfitsio10t64 libnova-0.16-0t64 libgsl27 libfftw3-double3 \
   libusb-1.0-0 libftdi1-2 libjpeg-turbo8 libtiff6 libpng16-16t64 libwebp7 \
   libcurl4t64 libssl3t64 libraw23t64 libdc1394-25 libgphoto2-6t64 \
-  libicu74 libfontconfig1 libfreetype6 libgdiplus libc6-dev
+  libicu74 libfontconfig1 libfreetype6 libgdiplus libc6-dev \
+  libavcodec60 libavformat60 libavutil58 libswscale7 libwebpdemux2 libopenexr-3-1-30 libev4t64 libtesseract5
 
 rm -rf "$TARGET_HOME/pins"
 cp -a "$RELEASE_DIR/bins/pins" "$TARGET_HOME/pins"
