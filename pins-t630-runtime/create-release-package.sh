@@ -139,7 +139,7 @@ grep -q "usbfs_memory_mb=" /etc/default/grub || sudo sed -i 's|^GRUB_CMDLINE_LIN
 sudo update-grub 2>/dev/null || true
 
 if ! grep -q "^\[astro-images\]" /etc/samba/smb.conf 2>/dev/null; then
-  printf "\n[astro-images]\n   path = %s/astro-images\n   browseable = yes\n   read only = no\n   guest ok = yes\n   force user = %s\n" "$TARGET_HOME" "$TARGET_USER" | sudo tee -a /etc/samba/smb.conf >/dev/null
+  printf "\n[astro-images]\n   path = %s/astro-images\n   browseable = yes\n   read only = no\n   guest ok = yes\n   force user = %s\n\n[%s]\n   path = %s\n   browseable = yes\n   read only = no\n   valid users = %s\n   force user = %s\n" "$TARGET_HOME" "$TARGET_USER" "$TARGET_USER" "$TARGET_HOME" "$TARGET_USER" "$TARGET_USER" | sudo tee -a /etc/samba/smb.conf >/dev/null
 fi
 sudo systemctl enable --now smbd 2>/dev/null || true
 
