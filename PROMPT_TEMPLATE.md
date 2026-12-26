@@ -14,7 +14,7 @@ SCHRITT 2 – VERBINDLICHE IMPLEMENTIERUNGSREGELN:
 3. CMake/Ninja-Rebuilds: Bei C++-Patches vorher die jeweilige `.cpp.o`-Datei löschen und benötigte Symlinks (`libXISF.so*` nach `/usr/local/lib/`) nur temporär für den Link-Schritt setzen.
 4. Diagnose & Output-Format:
    - Bei unklarer Ursache immer EINEN gebündelten Diagnosebefehl (Service-Status + Logs + Config + Prozesse) anfordern statt Einzelabfragen.
-   - Code-Blöcke kompakt halten (unter 100 Zeilen) und niemals vollständige `https://`-URLs ausgeben.
+   - Code-Blöcke kompakt halten (unter 35 Zeilen (oder als gezielter Python-Patch)) und niemals vollständige `https://`-URLs ausgeben.
 
 SCHRITT 3 – DOKUMENTATIONS- & GIT-PFLICHT BEI JEDER ÄNDERUNG:
 Jede erfolgreiche Änderung muss abschließend als kompletter Block geliefert werden, der:
@@ -29,4 +29,4 @@ AKTUELLES ISSUE:
 - `pins-t630-create/` -> `~/pins-t630-create/` (`setup-pins-astro.sh`, `patches/`, `sdk/svbony/`, `configs/`, `systemd/`)
 - `pins-t630-runtime/` -> `~/pins-t630-runtime/` (Skripte, `test-fits/`)
 - `pins-t630-install/` -> `~/pins-t630-install/` (`cleanup_ubuntu4next_try.sh`, `install-release.sh`)
-- **Strikte Einbahnstraße:** Änderungen IMMER zuerst lokal auf dem MacBook Air in `~/pins-t630-astro/` durchführen, committen und pushen -> auf Testrechnern (`h97-astro` 192.168.25.157 / `t630-astro` 192.168.25.20) nur `git pull` bzw. Release-Install.
+- **Entwicklungs- & Rollout-Workflow:** Entwicklung, Quellcode-Builds, Tests und `git push` erfolgen direkt auf dem Master-Host `pins-ryzen` (`192.168.25.20`) -> Verteilung auf das Zielsystem `pins-t630` (`10.42.0.1` / `192.168.25.234`) oder Testsystem `H97` (`192.168.25.157`) per `git pull` oder Release-Paket (`~/releases/pins-t630-astro-release-*.tar.gz`).
