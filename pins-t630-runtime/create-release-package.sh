@@ -45,7 +45,7 @@ for d in /usr/local/share/indi /usr/share/indi; do [ -d "$d" ] && cp -a "$d" "$P
 cp -f "$HOME/test-fits/"*.fits "$PKG_DIR/test-fits/" 2>/dev/null || true
 
 echo "[2/4] Sammle Skripte, Systemd-Dienste, udev-Regeln, Configs & Sternatlas-Caches ein ..."
-for sc in restart-astro.sh shutdown-astro.sh update-tns-package.sh check-versions.sh fix-network-hp630.sh prepare-test-fits.sh create-udev-auto.py create-udev-manual.sh; do
+for sc in restart-astro.sh shutdown-astro.sh update-tns-package.sh check-versions.sh verify-astro.sh fix-network-hp630.sh prepare-test-fits.sh create-udev-auto.py create-udev-manual.sh; do
   for c in "$SCRIPT_DIR/$sc" "$REPO_DIR/pins-t630-runtime/$sc" "$HOME/pins-t630-runtime/$sc"; do
     [ -f "$c" ] && install -m 755 "$c" "$PKG_DIR/scripts/$sc" && break
   done
