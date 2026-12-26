@@ -40,3 +40,20 @@ cp -r ~/pins-t630-runtime/test-fits ~/ && cp ~/pins-t630-runtime/prepare-test-fi
 
 ## Nach SSD-Umzug auf den HP t630
 - Einmalig ausfuehren: `~/pins-t630-runtime/fix-network-hp630.sh`
+
+## Schnelle Wiederherstellung per Release-Paket (.tar.gz)
+
+1. Frisches **Ubuntu Server 24.04** mit Benutzer **hase** installieren und **LAN-Kabel** einstecken.
+2. Release-Paket `pins-t630-astro-release-YYYYMMDD.tar.gz` nach `~` kopieren, entpacken und ausführen:
+
+```bash
+tar -xzf ~/pins-t630-astro-release-*.tar.gz -C /tmp
+/tmp/pins-t630-release/install-release.sh
+sudo reboot
+```
+
+3. Nach dem Neustart die Astro-USB-Geräte anstecken und einmalig die seriellen Ports zuordnen:
+
+```bash
+sudo python3 ~/pins-t630-runtime/create-udev-auto.py
+```
