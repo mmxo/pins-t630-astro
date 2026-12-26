@@ -24,7 +24,7 @@ sudo rm -f /usr/local/bin/dotnet /usr/local/bin/indiserver* /usr/local/bin/indi_
 sudo rm -rf /usr/local/lib/phd2 /usr/local/lib/indi /usr/local/lib/cmake/opencv4
 sudo rm -f /usr/local/lib/libindi* /usr/local/lib/libmount_nodtr.so /usr/local/lib/libSVB* /usr/local/lib/libASICamera* /usr/local/lib/libEAFFocuser* /usr/local/lib/libEFWFilter* /usr/local/lib/libNitecrawler* /usr/local/lib/liboasis* /usr/local/lib/libQHY* /usr/local/lib/libXISF* /usr/local/lib/libnova* /usr/local/lib/libsofa* /usr/local/lib/libopencv_*
 sudo rm -f /etc/ld.so.conf.d/00-local-indi.conf
-sudo rm -f /etc/udev/rules.d/99-astro* /etc/udev/rules.d/90-ckusb* /etc/udev/rules.d/90-svbony* /etc/udev/rules.d/99-svbony* /etc/udev/rules.d/99-asi*
+sudo rm -f /etc/udev/rules.d/99-astro* /etc/udev/rules.d/90-ckusb* /etc/udev/rules.d/90-svbony* /etc/udev/rules.d/99-svbony* /etc/udev/rules.d/99-asi* /etc/udev/rules.d/99-usb-no-suspend.rules
 sudo rm -f /etc/profile.d/pins-runtime.sh /etc/sudoers.d/pins-power /etc/needrestart/conf.d/99-no-auto-restart.conf
 
 # 4. Hotspot-Profil entfernen (LAN bleibt unberuehrt)

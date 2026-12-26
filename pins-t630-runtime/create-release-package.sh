@@ -130,6 +130,7 @@ cp -f "$RELEASE_DIR/test-fits/"*.fits "$TARGET_HOME/pins-t630-runtime/test-fits/
 mkdir -p "$TARGET_HOME/.indi" && cp -f "$RELEASE_DIR/configs/"*.xml "$TARGET_HOME/.indi/" 2>/dev/null || true
 
 sudo cp -f "$RELEASE_DIR/udev/"*.rules /etc/udev/rules.d/ 2>/dev/null || true
+echo 'ACTION=="add", SUBSYSTEM=="usb", ATTR{power/control}="on"' | sudo tee /etc/udev/rules.d/99-usb-no-suspend.rules >/dev/null
 sudo udevadm control --reload-rules && sudo udevadm trigger
 sudo usermod -aG dialout,plugdev,video "$TARGET_USER"
 grep -q "^GRUB_CMDLINE_LINUX_DEFAULT=" /etc/default/grub || echo 'GRUB_CMDLINE_LINUX_DEFAULT=""' | sudo tee -a /etc/default/grub >/dev/null

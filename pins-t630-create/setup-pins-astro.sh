@@ -106,6 +106,7 @@ if [ -f "$SCRIPT_DIR/sdk/svbony/libSVBCameraSDK.so" ]; then
   mkdir -p "$HOME/pins/External/linux-x64"
   install -m 755 "$SCRIPT_DIR/sdk/svbony/libSVBCameraSDK.so" "$HOME/pins/External/linux-x64/libSVBCameraSDK.so"
 fi
+echo 'ACTION=="add", SUBSYSTEM=="usb", ATTR{power/control}="on"' | sudo tee /etc/udev/rules.d/99-usb-no-suspend.rules >/dev/null
 sudo udevadm control --reload-rules && sudo udevadm trigger
 
 echo "=== 6. NINA.INDI-FIFO-Patch, OpenCvSharpExtern & libmount_nodtr.so ==="
