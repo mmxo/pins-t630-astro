@@ -34,6 +34,9 @@ fi
 TZ_NOW=$(timedatectl show -p Timezone --value 2>/dev/null || echo "unbekannt")
 [ "$TZ_NOW" = "Europe/Berlin" ] && ok "Zeitzone Europe/Berlin" || fail "Zeitzone ist $TZ_NOW (erwartet: Europe/Berlin)"
 
+
+if systemctl is-active --quiet ModemManager.service 2>/dev/null; then fail "ModemManager.service aktiv (stoert ttyUSB!)"; else ok "ModemManager.service inaktiv/maskiert"; fi
+
 # 4. Astro-Hardware (Informativ, kein Abbruch im Simulator-Betrieb)
 echo "--- Hardware-Status (Informativ) ---"
 for dev in /dev/mount /dev/focusser; do
