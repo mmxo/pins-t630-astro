@@ -10,7 +10,7 @@ def run(cmd):
 
 def get_devices():
     devs = {}
-    for line in run(["indi_getprop", "-t", "2"]).splitlines():
+    for line in run(["/usr/local/bin/indi_getprop", "-h", "127.0.0.1", "-p", "7624", "-t", "1", "*.CONNECTION.*", "*.DEVICE_PORT.*", "*.DEVICE_BAUD_RATE.*", "*.ABS_FOCUS_POSITION.*"]).splitlines():
         if "=" not in line or "." not in line:
             continue
         k, v = line.split("=", 1)
@@ -26,15 +26,15 @@ class Handler(BaseHTTPRequestHandler):
         dev = next(iter(q.get("dev", [])), "")
         if dev and act == "connect":
             if "OnStep" in dev:
-                run(["indi_setprop", f"{dev}.DEVICE_PORT.PORT=/dev/mount"])
-                run(["indi_setprop", f"{dev}.DEVICE_BAUD_RATE.9600=On"])
+                run(["/usr/local/bin/indi_setprop", "-h", "127.0.0.1", "-p", "7624", f"{dev}.DEVICE_PORT.PORT=/dev/mount"])
+                run(["/usr/local/bin/indi_setprop", "-h", "127.0.0.1", "-p", "7624", f"{dev}.DEVICE_BAUD_RATE.9600=On"])
             elif "Focuser" in dev:
-                run(["indi_setprop", f"{dev}.DEVICE_PORT.PORT=/dev/focusser"])
-            run(["indi_setprop", f"{dev}.CONNECTION.CONNECT=On"])
+                run(["/usr/local/bin/indi_setprop", "-h", "127.0.0.1", "-p", "7624", f"{dev}.DEVICE_PORT.PORT=/dev/focusser"])
+            run(["/usr/local/bin/indi_setprop", "-h", "127.0.0.1", "-p", "7624", f"{dev}.CONNECTION.CONNECT=On"])
         elif dev and act == "disconnect":
-            run(["indi_setprop", f"{dev}.CONNECTION.DISCONNECT=On"])
+            run(["/usr/local/bin/indi_setprop", "-h", "127.0.0.1", "-p", "7624", f"{dev}.CONNECTION.DISCONNECT=On"])
         elif dev and act == "save":
-            run(["indi_setprop", f"{dev}.CONFIG_PROCESS.CONFIG_SAVE=On"])
+            run(["/usr/local/bin/indi_setprop", "-h", "127.0.0.1", "-p", "7624", f"{dev}.CONFIG_PROCESS.CONFIG_SAVE=On"])
 
         devs = get_devices()
         cards = []
