@@ -143,6 +143,7 @@ sudo update-grub 2>/dev/null || true
 if ! grep -q "^\[astro-images\]" /etc/samba/smb.conf 2>/dev/null; then
   printf "\n[astro-images]\n   path = %s/astro-images\n   browseable = yes\n   read only = no\n   guest ok = yes\n   force user = %s\n\n[%s]\n   path = %s\n   browseable = yes\n   read only = no\n   valid users = %s\n   force user = %s\n" "$TARGET_HOME" "$TARGET_USER" "$TARGET_USER" "$TARGET_HOME" "$TARGET_USER" "$TARGET_USER" | sudo tee -a /etc/samba/smb.conf >/dev/null
 fi
+printf "astro1234\nastro1234\n" | sudo smbpasswd -a -s "${TARGET_USER:-$USER}" 2>/dev/null || true
 sudo systemctl enable --now smbd 2>/dev/null || true
 
 echo "$TARGET_USER ALL=(ALL) NOPASSWD: /sbin/shutdown, /sbin/reboot, /sbin/poweroff, /usr/sbin/shutdown, /usr/sbin/reboot, /usr/sbin/poweroff, /bin/systemctl restart pins.service, /bin/systemctl stop pins.service, /bin/systemctl start pins.service, /usr/bin/systemctl restart pins.service, /usr/bin/systemctl stop pins.service, /usr/bin/systemctl start pins.service" | sudo tee /etc/sudoers.d/pins-power >/dev/null
