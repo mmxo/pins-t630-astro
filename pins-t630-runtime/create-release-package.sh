@@ -81,6 +81,33 @@ if [ -d "$SCRIPT_DIR/bins" ]; then RELEASE_DIR="$SCRIPT_DIR"; else RELEASE_DIR="
 TARGET_USER="${USER}"
 TARGET_HOME="${HOME}"
 
+read -rp "Hotspot-WLAN-Name [pins-T630]: " HOTSPOT_SSID </dev/tty || true
+HOTSPOT_SSID="${HOTSPOT_SSID:-pins-T630}"
+
+while true; do
+  read -rsp "Hotspot-Passwort (mind. 8 Zeichen) [astro1234]: " HOTSPOT_PASS </dev/tty || true
+  echo
+  HOTSPOT_PASS="${HOTSPOT_PASS:-astro1234}"
+  [ "${#HOTSPOT_PASS}" -ge 8 ] && break
+  echo "Fehler: WLAN-Passwort muss mindestens 8 Zeichen lang sein."
+done
+
+while true; do
+  read -rsp "VNC-Passwort (1-8 Zeichen): " VNC_PASS </dev/tty || true
+  echo
+  VNC_PASS="${VNC_PASS:-1234}"
+  [ "${#VNC_PASS}" -ge 1 ] && [ "${#VNC_PASS}" -le 8 ] && break
+  echo "Fehler: VNC-Passwort darf maximal 8 Zeichen lang sein."
+done
+
+while true; do
+  read -rsp "Samba-Passwort fuer $TARGET_USER (mind. 4 Zeichen) [astro1234]: " SMB_PASS </dev/tty || true
+  echo
+  SMB_PASS="${SMB_PASS:-astro1234}"
+  [ "${#SMB_PASS}" -ge 4 ] && break
+  echo "Fehler: Samba-Passwort muss mindestens 4 Zeichen lang sein."
+done
+
 sudo timedatectl set-timezone Europe/Berlin || true
 sudo mkdir -p /etc/needrestart/conf.d
 echo '$nrconf{restart} = "l";' | sudo tee /etc/needrestart/conf.d/99-no-auto-restart.conf >/dev/null
@@ -143,7 +170,8 @@ sudo update-grub 2>/dev/null || true
 if ! grep -q "^\[astro-images\]" /etc/samba/smb.conf 2>/dev/null; then
   printf "\n[astro-images]\n   path = %s/astro-images\n   browseable = yes\n   read only = no\n   guest ok = yes\n   force user = %s\n\n[%s]\n   path = %s\n   browseable = yes\n   read only = no\n   valid users = %s\n   force user = %s\n" "$TARGET_HOME" "$TARGET_USER" "$TARGET_USER" "$TARGET_HOME" "$TARGET_USER" "$TARGET_USER" | sudo tee -a /etc/samba/smb.conf >/dev/null
 fi
-printf "astro1234\nastro1234\n" | sudo smbpasswd -a -s "${TARGET_USER:-$USER}" 2>/dev/null || true
+mkdir -p "$TARGET_HOME/.vnc" && x11vnc -storepasswd "$VNC_PASS" "$TARGET_HOME/.vnc/passwd" >/dev/null
+printf "%s\n%s\n" "$SMB_PASS" "$SMB_PASS" | sudo smbpasswd -a -s "${TARGET_USER:-$USER}" 2>/dev/null || true
 sudo systemctl enable --now smbd 2>/dev/null || true
 
 echo "$TARGET_USER ALL=(ALL) NOPASSWD: /sbin/shutdown, /sbin/reboot, /sbin/poweroff, /usr/sbin/shutdown, /usr/sbin/reboot, /usr/sbin/poweroff, /bin/systemctl restart pins.service, /bin/systemctl stop pins.service, /bin/systemctl start pins.service, /usr/bin/systemctl restart pins.service, /usr/bin/systemctl stop pins.service, /usr/bin/systemctl start pins.service" | sudo tee /etc/sudoers.d/pins-power >/dev/null
@@ -159,7 +187,7 @@ while sudo nmcli con delete pins-hotspot 2>/dev/null; do :; done
 WIFI_IF=$(nmcli -t -f DEVICE,TYPE device | awk -F: '$2=="wifi"{print $1; exit}')
 if [ -n "$WIFI_IF" ]; then
   sudo nmcli radio wifi on || true; sudo rfkill unblock wifi || true; sudo nmcli device set "$WIFI_IF" managed yes
-  sudo nmcli con add type wifi ifname "$WIFI_IF" con-name pins-hotspot autoconnect yes ssid "pins-T630" 802-11-wireless.mode ap 802-11-wireless.band bg 802-11-wireless.channel 6 802-11-wireless.powersave 2 wifi-sec.key-mgmt wpa-psk wifi-sec.psk "12345678" ipv4.method shared ipv4.addresses 10.42.0.1/24 ipv6.method ignore
+  sudo nmcli con add type wifi ifname "$WIFI_IF" con-name pins-hotspot autoconnect yes ssid "$HOTSPOT_SSID" 802-11-wireless.mode ap 802-11-wireless.band bg 802-11-wireless.channel 6 802-11-wireless.powersave 2 wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$HOTSPOT_PASS" ipv4.method shared ipv4.addresses 10.42.0.1/24 ipv6.method ignore
   sudo nmcli con up pins-hotspot || true
 fi
 
