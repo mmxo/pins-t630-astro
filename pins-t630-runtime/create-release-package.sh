@@ -192,7 +192,7 @@ if [ -n "$WIFI_IF" ]; then
 fi
 
 for svc in "$RELEASE_DIR/systemd/"*.service; do
-  [ -f "$svc" ] && sed "s|/home/hase|$TARGET_HOME|g; s|User=hase|User=$TARGET_USER|g" "$svc" | sudo tee "/etc/systemd/system/$(basename "$svc")" >/dev/null
+  [ -f "$svc" ] && sed "s|/home/hase|$TARGET_HOME|g; s|User=hase|User=$TARGET_USER|g; s|-passwd 1234|-passwd $VNC_PASS|g" "$svc" | sudo tee "/etc/systemd/system/$(basename "$svc")" >/dev/null
 done
 sudo systemctl daemon-reload
 for svc in phd2.service x11vnc-phd2.service term-vnc.service pins.service indi-panel.service; do [ -f "/etc/systemd/system/$svc" ] && sudo systemctl enable --now "$svc" || true; done
