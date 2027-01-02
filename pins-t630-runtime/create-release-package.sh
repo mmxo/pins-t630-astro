@@ -187,7 +187,7 @@ while sudo nmcli con delete pins-hotspot 2>/dev/null; do :; done
 WIFI_IF=$(nmcli -t -f DEVICE,TYPE device | awk -F: '$2=="wifi"{print $1; exit}')
 if [ -n "$WIFI_IF" ]; then
   sudo nmcli radio wifi on || true; sudo rfkill unblock wifi || true; sudo nmcli device set "$WIFI_IF" managed yes
-  sudo nmcli con add type wifi ifname "$WIFI_IF" con-name pins-hotspot autoconnect yes ssid "$HOTSPOT_SSID" 802-11-wireless.mode ap 802-11-wireless.band bg 802-11-wireless.channel 6 802-11-wireless.powersave 2 wifi-sec.key-mgmt wpa-psk wifi-sec.psk "$HOTSPOT_PASS" ipv4.method shared ipv4.addresses 10.42.0.1/24 ipv6.method ignore
+  sudo nmcli con add type wifi ifname "$WIFI_IF" con-name pins-hotspot autoconnect yes ssid "$HOTSPOT_SSID" 802-11-wireless.mode ap 802-11-wireless.band bg 802-11-wireless.channel 6 802-11-wireless.powersave 2 wifi-sec.key-mgmt wpa-psk wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp wifi-sec.psk "$HOTSPOT_PASS" ipv4.method shared ipv4.addresses 10.42.0.1/24 ipv6.method ignore
   sudo nmcli con up pins-hotspot || true
 fi
 

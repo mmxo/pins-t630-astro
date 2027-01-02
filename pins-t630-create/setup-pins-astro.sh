@@ -482,7 +482,7 @@ if [ -n "$WIFI_IF" ]; then
     802-11-wireless.band bg \
     802-11-wireless.channel 6 \
     802-11-wireless.powersave 2 \
-    wifi-sec.key-mgmt wpa-psk \
+    wifi-sec.key-mgmt wpa-psk wifi-sec.proto rsn wifi-sec.pairwise ccmp wifi-sec.group ccmp \
     wifi-sec.psk "$HOTSPOT_PASS" \
     ipv4.method shared \
     ipv4.addresses 10.42.0.1/24 \
